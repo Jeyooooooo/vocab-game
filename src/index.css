@@ -628,8 +628,10 @@ input, select, textarea { font: inherit; color: inherit; }
    ============================================================ */
 .editor { padding: 32px 0 120px; max-width: 980px; }
 .editor-head { display: flex; gap: 24px; align-items: center; margin-bottom: 24px; }
-.editor-art { display: grid; place-items: center; width: 150px; height: 120px; flex: none; overflow: hidden; border-radius: 24px; background: var(--accent-soft); }
-.editor-art .art { transform: scale(0.62); }
+.editor-art { position: relative; width: 150px; height: 120px; flex: none; overflow: hidden; border-radius: 24px; background: var(--accent-soft); }
+.editor-art .art { scale: 0.48; }
+.editor-art .art-pl { scale: 0.4; }
+.editor-art .art-cw, .editor-art .art-sl-wrap { scale: 0.55; }
 .editor-head h1 { font-size: clamp(2rem, 4.5vw, 3rem); font-weight: 800; }
 .editor-head p:last-child { margin-top: 8px; color: var(--ink-soft); font-weight: 600; font-size: 17px; line-height: 1.5; }
 
@@ -819,8 +821,12 @@ input, select, textarea { font: inherit; color: inherit; }
   box-shadow: 0 30px 60px -40px rgba(36, 32, 75, 0.4);
 }
 .lobby-intro { padding: clamp(24px, 4vw, 44px); background: var(--accent-soft); }
-.lobby-art { display: grid; place-items: center; width: 160px; height: 130px; margin-bottom: 18px; border-radius: 24px; background: rgba(255, 255, 255, 0.6); overflow: hidden; }
-.lobby-art .art { transform: scale(0.66); }
+.lobby-art { position: relative; width: 160px; height: 130px; margin-bottom: 18px; border-radius: 24px; background: rgba(255, 255, 255, 0.6); overflow: hidden; }
+/* Centered absolutely so the full-size drawing can't push itself off to one side, then scaled per game to fit. */
+.lobby-art .art, .editor-art .art { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
+.lobby-art .art { scale: 0.52; }
+.lobby-art .art-pl { scale: 0.42; }
+.lobby-art .art-cw, .lobby-art .art-sl-wrap { scale: 0.6; }
 .lobby-intro h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); font-weight: 800; }
 .lobby-meta { margin-top: 8px; color: var(--accent-ink); font-weight: 800; }
 .lobby-card h2 { display: flex; align-items: center; gap: 8px; margin: 28px 0 12px; font-size: 22px; }
@@ -838,13 +844,13 @@ input, select, textarea { font: inherit; color: inherit; }
   font-family: var(--font-display);
   font-weight: 800;
 }
-.lobby-setup { display: flex; flex-direction: column; padding: clamp(24px, 4vw, 44px); }
+.lobby-setup { display: flex; flex-direction: column; min-width: 0; padding: clamp(24px, 4vw, 44px); }
 .lobby-setup h2 { margin-top: 0; }
-.segmented { display: flex; padding: 5px; gap: 4px; border-radius: 16px; background: #f5efe5; }
-.segmented label { flex: 1; display: grid; place-items: center; min-height: 44px; padding: 0 8px; border-radius: 12px; font-weight: 800; color: var(--ink-soft); cursor: pointer; white-space: nowrap; }
+.segmented { display: flex; flex-wrap: wrap; padding: 5px; gap: 4px; border-radius: 16px; background: #f5efe5; }
+.segmented label { flex: 1 0 auto;display: grid; place-items: center; min-height: 44px; padding: 0 8px; border-radius: 12px; font-weight: 800; color: var(--ink-soft); cursor: pointer; white-space: nowrap; }
 .segmented label.is-selected { background: #fff; color: var(--ink); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); }
 .segmented label:focus-within { outline: 3px solid var(--accent); }
-.team-names { display: grid; gap: 10px; margin-top: 16px; }
+.team-names { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 16px; }
 .team-names li { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 12px; border-radius: 16px; border: 2px solid color-mix(in srgb, var(--team) 45%, white); background: color-mix(in srgb, var(--team) 8%, white); }
 .team-swatch { width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--team); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.15); }
 .team-names input { flex: 1; min-width: 0; min-height: 42px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; font-weight: 800; font-size: 17px; }
@@ -1628,5 +1634,15 @@ body:has(.editor-bar) .toaster { bottom: calc(var(--editor-bar-h, 72px) + 12px);
 @media (max-width: 520px) {
   .choice-row { grid-template-columns: minmax(0, 1fr); }
   .team-picker-buttons { grid-template-columns: minmax(0, 1fr); }
+  .segmented { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Phones and small tablets: the lobby and editor art become a wide banner instead of a small square. */
+@media (max-width: 860px) {
+  .lobby-art, .editor-art { width: 100%; height: 170px; }
+  .lobby-art .art, .editor-art .art { scale: 0.72; }
+  .lobby-art .art-pl, .editor-art .art-pl { scale: 0.6; }
+  .lobby-art .art-cw, .editor-art .art-cw { scale: 0.78; }
+  .lobby-art .art-sl-wrap, .editor-art .art-sl-wrap { scale: 0.85; }
   .hero-ctas .btn { flex: 1; }
 }
