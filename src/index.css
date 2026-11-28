@@ -881,11 +881,47 @@ input, select, textarea { font: inherit; color: inherit; }
   box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.6);
   animation: pop-in 0.18s ease-out;
 }
+.timer-menu { flex-direction: column; gap: 8px; }
+.timer-presets { display: flex; gap: 6px; }
 .timer-menu button { min-width: 64px; height: 44px; border: 0; border-radius: 11px; background: rgba(255, 255, 255, 0.1); color: #fff; font-weight: 800; }
-.timer-menu button:hover { background: var(--accent); }
+.timer-menu button:hover:not(:disabled) { background: var(--accent); }
+.timer-custom { display: flex; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.timer-custom-label { margin-right: auto; padding-left: 4px; font-size: 13px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.65); }
+.timer-custom label { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, 0.7); }
+.timer-custom input {
+  width: 52px; height: 44px; padding: 0 6px; border: 0; border-radius: 11px;
+  background: rgba(255, 255, 255, 0.1); color: #fff; font-weight: 800; font-size: 17px; text-align: center;
+}
+.timer-custom input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.timer-menu .timer-custom-start { display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; background: var(--accent); }
+.timer-menu .timer-custom-start:disabled { opacity: 0.4; }
 .timer-running { background: var(--accent); font-family: var(--font-display); font-size: 22px; min-width: 120px; justify-content: center; }
 .timer-running.is-urgent { background: var(--coral); animation: pulse 1s infinite; }
 .timer-running.is-done { background: var(--coral); animation: pulse 0.6s infinite; }
+
+/* Full-screen "Time's up!" notice */
+.time-up {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(15, 12, 42, 0.82);
+  backdrop-filter: blur(8px);
+  animation: pop-in 0.25s ease-out;
+}
+.time-up-card { display: grid; justify-items: center; gap: 12px; max-width: 640px; text-align: center; color: #fff; }
+.time-up-icon {
+  display: grid; place-items: center; width: 120px; height: 120px; border-radius: 50%;
+  background: var(--coral); box-shadow: 0 0 0 14px rgba(255, 95, 109, 0.22);
+  animation: pulse 1s infinite;
+}
+.time-up h2 { margin-top: 12px; font-family: var(--font-display); font-size: clamp(3.5rem, 10vw, 7rem); font-weight: 800; line-height: 1; }
+.time-up p { color: rgba(255, 255, 255, 0.75); font-weight: 700; font-size: clamp(18px, 2vw, 22px); }
+.time-up-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 16px; }
+.time-up-close { margin-top: 4px; border: 0; background: none; color: rgba(255, 255, 255, 0.6); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.time-up-close:hover { color: #fff; }
 
 .scoreboard { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .score-chip {
