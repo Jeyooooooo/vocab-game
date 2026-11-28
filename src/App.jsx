@@ -1,4 +1,5 @@
 import { Fragment } from 'react'
+import Toaster from './components/Toaster.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import EditorPage from './pages/EditorPage.jsx'
 import NotFound from './pages/NotFound.jsx'
@@ -13,12 +14,21 @@ const routes = [
   ['/demo/:gameId', ({ gameId }) => <PlayPage demoGameId={gameId} />],
 ]
 
-export default function App() {
-  const path = useRoute()
+function Page({ path }) {
   for (const [pattern, render] of routes) {
     const params = matchRoute(path, pattern)
     // Keyed by path so every page starts fresh when the URL changes.
     if (params) return <Fragment key={path}>{render(params)}</Fragment>
   }
   return <NotFound />
+}
+
+export default function App() {
+  const path = useRoute()
+  return (
+    <>
+      <Page path={path} />
+      <Toaster />
+    </>
+  )
 }

@@ -10,7 +10,9 @@ import {
   importActivities,
   loadActivities,
   requestPersistentStorage,
+  restoreActivity,
 } from '../lib/storage.js'
+import { toast } from '../lib/toast.js'
 import { plural } from '../lib/utils.js'
 
 function scrollToSection(id) {
@@ -72,7 +74,6 @@ const countActivities = (count) => plural(count, 'activity', 'activities')
 
 function BackupTools({ count, onImported }) {
   const fileInput = useRef(null)
-  const [notice, setNotice] = useState(null)
 
   async function handleFile(event) {
     const file = event.target.files?.[0]
@@ -84,19 +85,19 @@ function BackupTools({ count, onImported }) {
       if (added) parts.push(`Added ${countActivities(added)}.`)
       if (skipped) parts.push(`${countActivities(skipped)} ${skipped === 1 ? 'was' : 'were'} already here.`)
       if (invalid) parts.push(`${countActivities(invalid)} couldn't be read and ${invalid === 1 ? 'was' : 'were'} left out.`)
-      setNotice({ ok: !invalid, text: parts.join(' ') || 'That backup has no activities in it.' })
+      toast(parts.join(' ') || 'That backup has no activities in it.', { tone: invalid ? 'error' : added ? 'success' : 'info' })
       if (added) {
         requestPersistentStorage()
         onImported()
       }
     } catch (error) {
-      setNotice({ ok: false, text: error.message })
+      toast(error.message, { tone: 'error' })
     }
   }
 
   function handleExport() {
     const exported = exportActivities()
-    setNotice({ ok: true, text: `Saved ${countActivities(exported)} to a backup file. Keep it somewhere safe, like Google Drive or a USB stick.` })
+    toast(`Saved ${countActivities(exported)} to a backup file. Keep it somewhere safe, like Google Drive or a USB stick.`, { tone: 'success' })
   }
 
   return (
@@ -110,9 +111,6 @@ function BackupTools({ count, onImported }) {
         </button>
         <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={handleFile} />
       </div>
-      <p className={'backup-notice' + (notice ? (notice.ok ? ' is-ok' : ' is-error') : '')} role="status">
-        {notice?.text}
-      </p>
     </div>
   )
 }
@@ -140,10 +138,11 @@ function ActivityCard({ activity, onChange }) {
           title="Duplicate"
           onClick={() => {
             try {
-              duplicateActivity(activity.id)
+              const copy = duplicateActivity(activity.id)
               onChange()
+              if (copy) toast(`Made a copy: “${copy.title}”.`, { tone: 'success' })
             } catch (error) {
-              window.alert(error.message)
+              toast(error.message, { tone: 'error' })
             }
           }}
         >
@@ -155,10 +154,23 @@ function ActivityCard({ activity, onChange }) {
           aria-label={'Delete ' + activity.title}
           title="Delete"
           onClick={() => {
-            if (window.confirm(`Delete “${activity.title}”? This can't be undone.`)) {
-              deleteActivity(activity.id)
-              onChange()
-            }
+            // Delete straight away and offer Undo, instead of asking first.
+            deleteActivity(activity.id)
+            onChange()
+            toast(`Deleted “${activity.title}”.`, {
+              icon: 'trash',
+              action: {
+                label: 'Undo',
+                onClick: () => {
+                  try {
+                    restoreActivity(activity)
+                    onChange()
+                  } catch (error) {
+                    toast(error.message, { tone: 'error' })
+                  }
+                },
+              },
+            })
           }}
         >
           <Icon name="trash" />
@@ -180,14 +192,14 @@ export default function Dashboard() {
   return (
     <>
       <SiteHeader>
-        <button type="button" className="nav-link" onClick={() => scrollToSection('games')}>Games</button>
+        <button type="button" className="nav-link hide-sm" onClick={() => scrollToSection('games')}>Games</button>
         <button type="button" className="nav-link" onClick={() => scrollToSection('mine')}>
           My activities{activities.length > 0 && <span className="nav-count">{activities.length}</span>}
         </button>
       </SiteHeader>
 
       <main>
-        <section className="hero wrap">
+        <section className="hero wrap-wide">
           <div className="hero-copy">
             <p className="eyebrow"><Icon name="sparkle" size={16} /> Vocabulary games for the whole class</p>
             <h1>Turn your word list into a <span className="hero-highlight">class game show.</span></h1>
@@ -203,18 +215,11 @@ export default function Dashboard() {
                 <Icon name="play" /> Try a demo
               </a>
             </div>
-            <ul className="hero-points">
-              <li><Icon name="check" size={18} /> {games.length} game templates</li>
-              <li><Icon name="check" size={18} /> Team scoreboard &amp; timer</li>
-              <li><Icon name="check" size={18} /> Made for TVs &amp; projectors</li>
-            </ul>
           </div>
           <HeroArt />
-        </section>
-
-        <section className="wrap steps" aria-label="How it works">
+          <div className="steps" role="list" aria-label="How it works">
           {steps.map((step, index) => (
-            <div key={step.title} className="step">
+            <div key={step.title} className="step" role="listitem">
               <span className="step-icon"><Icon name={step.icon} size={24} /></span>
               <div>
                 <p className="step-number">Step {index + 1}</p>
@@ -223,9 +228,11 @@ export default function Dashboard() {
               </div>
             </div>
           ))}
+          </div>
         </section>
 
-        <section id="games" className="wrap section">
+        <div className="workspace wrap-wide">
+        <section id="games" className="section library">
           <div className="section-head">
             <div>
               <p className="eyebrow"><Icon name="grid" size={16} /> Game library</p>
@@ -255,7 +262,7 @@ export default function Dashboard() {
           </div>
         </section>
 
-        <section id="mine" className="wrap section">
+        <section id="mine" className="section mine-panel">
           <div className="section-head">
             <div>
               <p className="eyebrow"><Icon name="card" size={16} /> Ready to play</p>
@@ -283,9 +290,10 @@ export default function Dashboard() {
             </div>
           )}
         </section>
+        </div>
       </main>
 
-      <footer className="site-footer wrap">
+      <footer className="site-footer wrap-wide">
         <span>ChalkPop: vocabulary games for the classroom screen.</span>
         <span>Activities are saved in this browser.</span>
       </footer>

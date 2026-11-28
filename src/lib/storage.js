@@ -41,6 +41,14 @@ export function deleteActivity(id) {
   write(loadActivities().filter((activity) => activity.id !== id))
 }
 
+// Puts a deleted activity back exactly as it was (same id and dates), for Undo.
+export function restoreActivity(activity) {
+  const list = loadActivities()
+  if (list.some((item) => item.id === activity.id)) return
+  list.push(activity)
+  write(list)
+}
+
 export function duplicateActivity(id) {
   const original = getActivity(id)
   if (!original) return null

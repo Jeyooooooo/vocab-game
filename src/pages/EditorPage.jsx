@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import GameArt from '../components/GameArt.jsx'
 import Icon from '../components/Icon.jsx'
 import SiteHeader from '../components/SiteHeader.jsx'
 import { accentStyle, gameById } from '../games/registry.js'
 import { navigate } from '../lib/router.js'
 import { getActivity, requestPersistentStorage, saveActivity } from '../lib/storage.js'
+import { dismissToast, toast } from '../lib/toast.js'
 import NotFound from './NotFound.jsx'
 
 export default function EditorPage({ gameId, activityId }) {
@@ -12,34 +13,48 @@ export default function EditorPage({ gameId, activityId }) {
   const game = gameById[existing?.gameId ?? gameId]
   const [title, setTitle] = useState(existing?.title ?? '')
   const [content, setContent] = useState(() => existing?.content ?? game?.defaultContent())
-  const [error, setError] = useState('')
+  const errorToast = useRef(null)
 
   if (!game) return <NotFound />
 
+  // One error toast at a time: a new problem replaces the old one, and editing clears it.
+  function showError(message) {
+    clearError()
+    errorToast.current = toast(message, { tone: 'error' })
+  }
+
+  function clearError() {
+    if (errorToast.current) dismissToast(errorToast.current)
+    errorToast.current = null
+  }
+
   function change(updater) {
     setContent(updater)
-    setError('')
+    clearError()
   }
 
   function save(andPlay) {
     const problem = title.trim() ? game.validate(content) : 'Give your activity a name so you can find it later.'
     if (problem) {
-      setError(problem)
+      showError(problem)
       return
     }
     try {
       const saved = saveActivity({ ...existing, gameId: game.id, title: title.trim(), content })
+      clearError()
       requestPersistentStorage()
+      // No toast before playing: it would sit on top of the game on the classroom screen.
+      if (!andPlay) toast(`Saved “${saved.title}”.`, { tone: 'success' })
       navigate(andPlay ? '/play/' + saved.id : '/')
     } catch (problemSaving) {
-      setError(problemSaving.message)
+      showError(problemSaving.message)
     }
   }
 
   function fillExample() {
     setContent(game.sampleContent())
     if (!title.trim()) setTitle(game.sampleTitle)
-    setError('')
+    clearError()
   }
 
   return (
@@ -66,7 +81,7 @@ export default function EditorPage({ gameId, activityId }) {
               placeholder="e.g. Unit 3 · Weather words"
               onChange={(event) => {
                 setTitle(event.target.value)
-                setError('')
+                clearError()
               }}
             />
           </label>
@@ -81,7 +96,7 @@ export default function EditorPage({ gameId, activityId }) {
 
         <div className="editor-bar">
           <div className="editor-bar-inner">
-            {error ? <p className="form-error" role="alert">{error}</p> : <p className="editor-bar-hint">Saved activities appear on your dashboard.</p>}
+            <p className="editor-bar-hint">Saved activities appear on your dashboard.</p>
             <div className="editor-bar-actions">
               <button type="button" className="btn btn-light" onClick={() => save(false)}>Save</button>
               <button type="button" className="btn btn-accent" onClick={() => save(true)}><Icon name="play" /> Save &amp; play</button>

@@ -2,23 +2,21 @@ import { useState } from 'react'
 import Icon from '../../components/Icon.jsx'
 import PictureView from '../../components/PictureView.jsx'
 import { imageFileToDataUrl } from '../../lib/image.js'
+import { toast } from '../../lib/toast.js'
 import { cleanWord, letterCount, listOps } from '../../lib/utils.js'
 import { MAX_PUZZLES, blankPuzzle } from './data.js'
 
 function PictureSlot({ picture, label, onChange }) {
   const [typing, setTyping] = useState(false)
   const [text, setText] = useState('')
-  const [error, setError] = useState('')
-
   async function upload(event) {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
     try {
       onChange({ type: 'image', src: await imageFileToDataUrl(file) })
-      setError('')
     } catch (problem) {
-      setError(problem.message)
+      toast(`${label}: ${problem.message}`, { tone: 'error' })
     }
   }
 
@@ -75,7 +73,6 @@ function PictureSlot({ picture, label, onChange }) {
       <button type="button" className="pic-action" onClick={() => setTyping(true)}>
         <span aria-hidden="true">😀</span> Emoji / link
       </button>
-      {error && <small className="form-error">{error}</small>}
     </div>
   )
 }
