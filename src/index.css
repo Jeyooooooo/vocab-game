@@ -188,7 +188,7 @@ input, select, textarea { font: inherit; color: inherit; }
   font-size: 15px;
   text-decoration: none;
 }
-.nav-link:hover { background: rgba(29, 26, 57, 0.06); color: var(--ink); }
+.nav-link:hover, .nav-link[aria-current="page"] { background: rgba(29, 26, 57, 0.06); color: var(--ink); }
 .nav-count {
   display: inline-grid;
   place-items: center;
@@ -213,6 +213,9 @@ input, select, textarea { font: inherit; color: inherit; }
   font-size: 14px;
   font-weight: 600;
 }
+.footer-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.footer-links a { color: inherit; font-weight: 800; }
+.footer-links a:hover { color: var(--ink); }
 
 /* ============================================================
    Dashboard: hero
@@ -361,6 +364,66 @@ input, select, textarea { font: inherit; color: inherit; }
 .mine-panel { container-type: inline-size; align-self: stretch; padding-left: clamp(28px, 3vw, 56px); border-left: 1px solid var(--line); }
 .mine-panel .section-head { flex-direction: column; align-items: stretch; }
 .mine-panel .backup { align-items: flex-start; max-width: none; }
+
+/* About page: intro on the left, three facts beside it (stacked on smaller screens). */
+.about {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+  align-items: center;
+  gap: 16px clamp(28px, 3.5vw, 64px);
+}
+.about .section-head { margin-bottom: 0; }
+.about h1 { font-size: clamp(2.2rem, 4.5vw, 3.2rem); font-weight: 800; }
+.about .section-head p:not(.eyebrow) { max-width: 38em; margin-top: 6px; color: var(--ink-soft); font-weight: 600; font-size: 17px; }
+.about-cta { margin-top: 20px; }
+.about-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+.about-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding: 0; list-style: none; }
+.about-step-number {
+  display: grid; place-items: center; width: 44px; height: 44px; flex: none;
+  border-radius: 50%; background: var(--brand); color: #fff;
+  font-family: var(--font-display); font-weight: 800; font-size: 20px;
+}
+
+.about-games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 0; list-style: none; }
+.about-game {
+  display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 20px; align-items: center;
+  padding: 16px; border-radius: 22px; background: rgba(255, 255, 255, 0.7); border: 1px solid var(--line);
+}
+.about-game-art { position: relative; height: 110px; border-radius: 16px; overflow: hidden; background: var(--accent-soft); }
+.about-game-art .art { position: absolute; left: 50%; top: 50%; translate: -50% -50%; scale: 0.44; }
+.about-game-art .art-cw { scale: 0.56; }
+.about-game-art .art-sl-wrap { scale: 0.62; }
+.about-game h3 { font-size: 22px; margin-bottom: 4px; }
+.about-game p { color: var(--ink-soft); font-weight: 600; line-height: 1.45; }
+.about-game .about-game-meta { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--accent-ink, var(--ink)); font-size: 14px; font-weight: 800; }
+
+.about-needs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.about-list-card { padding: 22px 24px; border-radius: 22px; background: rgba(255, 255, 255, 0.7); border: 1px solid var(--line); }
+.about-list-card h3 { font-size: 22px; margin-bottom: 12px; }
+.about-list-card ul { display: grid; gap: 10px; padding: 0; list-style: none; }
+.about-list-card li { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; line-height: 1.45; }
+.about-list-card li svg { flex: none; margin-top: 2px; color: var(--tile-correct); }
+.about-list-card:last-child li svg { color: var(--coral); }
+
+.about-faq { display: grid; gap: 10px; max-width: 900px; }
+.about-faq details { border-radius: 18px; background: rgba(255, 255, 255, 0.7); border: 1px solid var(--line); }
+.about-faq summary {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding: 18px 22px; cursor: pointer; list-style: none; font-weight: 800; font-size: 18px;
+}
+.about-faq summary::-webkit-details-marker { display: none; }
+.about-faq summary svg { flex: none; transition: transform 0.2s; }
+.about-faq details[open] summary svg { transform: rotate(180deg); }
+.about-faq details p { padding: 0 22px 20px; color: var(--ink-soft); font-weight: 600; line-height: 1.55; max-width: 60em; }
+
+.about-closing {
+  display: grid; justify-items: center; gap: 10px; padding: clamp(32px, 5vw, 56px) 24px;
+  border-radius: 28px; background: rgba(255, 255, 255, 0.7); border: 1px solid var(--line); text-align: center;
+}
+.about-closing h2 { font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 800; }
+.about-closing p { color: var(--ink-soft); font-weight: 600; font-size: 17px; }
+.about-closing-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 10px; }
 .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 24px; }
 .backup { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: 360px; }
 .backup-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
@@ -1441,6 +1504,11 @@ body:has(.editor-bar) .toaster { bottom: calc(var(--editor-bar-h, 72px) + 12px);
 @media (max-width: 1400px) {
   .hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-areas: "copy art" "steps steps"; }
   .hero .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; }
+  .about { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .about-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1000px) {
+  .about-games { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 1100px) {
   .workspace { grid-template-columns: minmax(0, 1fr); }
@@ -1454,7 +1522,12 @@ body:has(.editor-bar) .toaster { bottom: calc(var(--editor-bar-h, 72px) + 12px);
   .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "art" "steps"; }
   .hero .steps { grid-template-columns: minmax(0, 1fr); }
   .hero-art { max-width: 520px; }
-  .steps, .game-grid { grid-template-columns: minmax(0, 1fr); }
+  .steps, .game-grid, .about-facts, .about-steps, .about-needs { grid-template-columns: minmax(0, 1fr); }
+  .about-game { grid-template-columns: 96px minmax(0, 1fr); gap: 14px; }
+  .about-game-art { height: 80px; }
+  .about-game-art .art { scale: 0.32; }
+  .about-game-art .art-cw { scale: 0.4; }
+  .about-game-art .art-sl-wrap { scale: 0.45; }
   .lobby-card { grid-template-columns: minmax(0, 1fr); }
   .activity-card { grid-template-columns: 72px minmax(0, 1fr); }
   .activity-art { height: 64px; }

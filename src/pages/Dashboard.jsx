@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import GameArt from '../components/GameArt.jsx'
 import Icon from '../components/Icon.jsx'
+import SiteFooter from '../components/SiteFooter.jsx'
 import SiteHeader from '../components/SiteHeader.jsx'
 import { accentStyle, gameById, games } from '../games/registry.js'
 import {
@@ -196,6 +197,7 @@ export default function Dashboard() {
         <button type="button" className="nav-link" onClick={() => scrollToSection('mine')}>
           My activities{activities.length > 0 && <span className="nav-count">{activities.length}</span>}
         </button>
+        <a className="nav-link hide-sm" href="#/about">About</a>
       </SiteHeader>
 
       <main>
@@ -293,10 +295,7 @@ export default function Dashboard() {
         </div>
       </main>
 
-      <footer className="site-footer wrap-wide">
-        <span>ChalkPop: vocabulary games for the classroom screen.</span>
-        <span>Activities are saved in this browser.</span>
-      </footer>
+      <SiteFooter />
     </>
   )
 }

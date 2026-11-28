@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import Toaster from './components/Toaster.jsx'
+import AboutPage from './pages/AboutPage.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import EditorPage from './pages/EditorPage.jsx'
 import NotFound from './pages/NotFound.jsx'
@@ -8,6 +9,7 @@ import { matchRoute, useRoute } from './lib/router.js'
 
 const routes = [
   ['/', () => <Dashboard />],
+  ['/about', () => <AboutPage />],
   ['/create/:gameId', ({ gameId }) => <EditorPage gameId={gameId} />],
   ['/edit/:id', ({ id }) => <EditorPage activityId={id} />],
   ['/play/:id', ({ id }) => <PlayPage activityId={id} />],
