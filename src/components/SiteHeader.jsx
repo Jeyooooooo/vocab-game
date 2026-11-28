@@ -1,3 +1,6 @@
+import { Children, useEffect, useRef, useState } from 'react'
+import Icon from './Icon.jsx'
+
 // The ChalkPop mark: a stick of chalk with a burst at its tip. Same drawing as public/favicon.svg,
 // minus the purple tile, which .brand-mark provides.
 function BrandMark() {
@@ -15,14 +18,55 @@ function BrandMark() {
 }
 
 export default function SiteHeader({ children }) {
+  const [open, setOpen] = useState(false)
+  const headerRef = useRef(null)
+  // With several nav links, phones get a hamburger menu instead of a cramped row.
+  const collapsible = Children.toArray(children).length > 1
+
+  useEffect(() => {
+    if (!open) return
+    function onPointer(event) {
+      if (!headerRef.current?.contains(event.target)) setOpen(false)
+    }
+    function onKey(event) {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
   return (
-    <header className="site-header">
+    <header ref={headerRef} className="site-header">
       <div className="wrap-wide header-inner">
         <a className="brand" href="#/">
           <span className="brand-mark"><BrandMark /></span>
           <span>ChalkPop<span className="brand-dot">.</span></span>
         </a>
-        <div className="header-actions">{children}</div>
+        {collapsible && (
+          <button
+            type="button"
+            className="menu-toggle"
+            aria-expanded={open}
+            aria-controls="site-nav"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            onClick={() => setOpen(!open)}
+          >
+            <Icon name={open ? 'close' : 'menu'} size={24} />
+          </button>
+        )}
+        <nav
+          id="site-nav"
+          className={'header-actions' + (collapsible ? ' is-collapsible' : '') + (open ? ' is-open' : '')}
+          onClick={(event) => {
+            if (event.target.closest('a, button')) setOpen(false)
+          }}
+        >
+          {children}
+        </nav>
       </div>
     </header>
   )
