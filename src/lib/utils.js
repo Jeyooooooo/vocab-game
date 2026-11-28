@@ -24,8 +24,8 @@ export function newId() {
   return globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2)
 }
 
-export function plural(count, word) {
-  return count + ' ' + word + (count === 1 ? '' : 's')
+export function plural(count, word, many = word + 's') {
+  return count + ' ' + (count === 1 ? word : many)
 }
 
 // Helpers for editors that manage a list inside the activity content.

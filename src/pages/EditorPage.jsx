@@ -4,7 +4,7 @@ import Icon from '../components/Icon.jsx'
 import SiteHeader from '../components/SiteHeader.jsx'
 import { accentStyle, gameById } from '../games/registry.js'
 import { navigate } from '../lib/router.js'
-import { getActivity, saveActivity } from '../lib/storage.js'
+import { getActivity, requestPersistentStorage, saveActivity } from '../lib/storage.js'
 import NotFound from './NotFound.jsx'
 
 export default function EditorPage({ gameId, activityId }) {
@@ -29,6 +29,7 @@ export default function EditorPage({ gameId, activityId }) {
     }
     try {
       const saved = saveActivity({ ...existing, gameId: game.id, title: title.trim(), content })
+      requestPersistentStorage()
       navigate(andPlay ? '/play/' + saved.id : '/')
     } catch (problemSaving) {
       setError(problemSaving.message)

@@ -54,7 +54,7 @@ export default function GameArt({ id }) {
     )
   }
   if (id === 'snakes-ladders') {
-    return <div className="art" aria-hidden="true"><SnakesArt /></div>
+    return <div className="art art-sl-wrap" aria-hidden="true"><SnakesArt /></div>
   }
   return (
     <div className="art art-cw" aria-hidden="true">

@@ -1,9 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import GameArt from '../components/GameArt.jsx'
 import Icon from '../components/Icon.jsx'
 import SiteHeader from '../components/SiteHeader.jsx'
 import { accentStyle, gameById, games } from '../games/registry.js'
-import { deleteActivity, duplicateActivity, loadActivities } from '../lib/storage.js'
+import {
+  deleteActivity,
+  duplicateActivity,
+  exportActivities,
+  importActivities,
+  loadActivities,
+  requestPersistentStorage,
+} from '../lib/storage.js'
+import { plural } from '../lib/utils.js'
 
 function scrollToSection(id) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -45,6 +53,66 @@ function HeroArt() {
       <span className="sticker sticker-2">🎲</span>
       <span className="sticker sticker-3">⭐</span>
       <span className="sticker sticker-4">A+</span>
+    </div>
+  )
+}
+
+// A backup can come from an older version of the site or be edited by hand, so check every activity.
+function isPlayable(activity) {
+  const game = gameById[activity.gameId]
+  if (!game || !activity.content || typeof activity.content !== 'object') return false
+  try {
+    return !game.validate(activity.content)
+  } catch {
+    return false
+  }
+}
+
+const countActivities = (count) => plural(count, 'activity', 'activities')
+
+function BackupTools({ count, onImported }) {
+  const fileInput = useRef(null)
+  const [notice, setNotice] = useState(null)
+
+  async function handleFile(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    try {
+      const { added, skipped, invalid } = await importActivities(file, isPlayable)
+      const parts = []
+      if (added) parts.push(`Added ${countActivities(added)}.`)
+      if (skipped) parts.push(`${countActivities(skipped)} ${skipped === 1 ? 'was' : 'were'} already here.`)
+      if (invalid) parts.push(`${countActivities(invalid)} couldn't be read and ${invalid === 1 ? 'was' : 'were'} left out.`)
+      setNotice({ ok: !invalid, text: parts.join(' ') || 'That backup has no activities in it.' })
+      if (added) {
+        requestPersistentStorage()
+        onImported()
+      }
+    } catch (error) {
+      setNotice({ ok: false, text: error.message })
+    }
+  }
+
+  function handleExport() {
+    const exported = exportActivities()
+    setNotice({ ok: true, text: `Saved ${countActivities(exported)} to a backup file. Keep it somewhere safe, like Google Drive or a USB stick.` })
+  }
+
+  return (
+    <div className="backup">
+      <div className="backup-actions">
+        <button type="button" className="btn btn-light btn-small" onClick={handleExport} disabled={!count}>
+          <Icon name="download" size={16} /> Back up to a file
+        </button>
+        <button type="button" className="btn btn-light btn-small" onClick={() => fileInput.current?.click()}>
+          <Icon name="upload" size={16} /> Import a backup
+        </button>
+        <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={handleFile} />
+      </div>
+      <p className={'backup-notice' + (notice ? (notice.ok ? ' is-ok' : ' is-error') : '')} role="status">
+        {notice?.text}
+      </p>
     </div>
   )
 }
@@ -103,6 +171,11 @@ function ActivityCard({ activity, onChange }) {
 export default function Dashboard() {
   const [activities, setActivities] = useState(loadActivities)
   const refresh = () => setActivities(loadActivities())
+
+  // Re-ask on each visit: browsers often grant it only once the site has been used for a while.
+  useEffect(() => {
+    if (activities.length) requestPersistentStorage()
+  }, [activities.length])
 
   return (
     <>
@@ -187,8 +260,9 @@ export default function Dashboard() {
             <div>
               <p className="eyebrow"><Icon name="card" size={16} /> Ready to play</p>
               <h2>My activities</h2>
-              <p>Saved in this browser. Open one and press Play when class starts.</p>
+              <p>Saved in this browser. Back them up to a file to keep a copy or to move them to another computer.</p>
             </div>
+            <BackupTools count={activities.length} onImported={refresh} />
           </div>
           {activities.length ? (
             <ul className="activity-list">
