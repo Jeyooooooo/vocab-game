@@ -17,10 +17,13 @@ function SnakesArt() {
           <path key={t} d={`M${58 + 50 * t + 1} ${180 - 150 * t} l30 8`} />
         ))}
       </g>
-      <path className="art-snake" d="M200 40 C 250 80, 150 110, 190 170" />
-      <circle cx="200" cy="40" r="12" fill="#ff5f6d" />
-      <circle cx="196" cy="36" r="2.5" fill="#fff" />
-      <circle cx="205" cy="37" r="2.5" fill="#fff" />
+      <path className="art-snake" d="M200 40 C 250 80, 150 110, 190 170" pathLength="1" />
+      <g className="art-snake-head">
+        <circle cx="200" cy="40" r="12" fill="#ff5f6d" />
+        <circle cx="196" cy="36" r="2.5" fill="#fff" />
+        <circle cx="205" cy="37" r="2.5" fill="#fff" />
+      </g>
+      <circle className="art-token" cx="73" cy="168" r="11" />
     </svg>
   )
 }
@@ -45,10 +48,10 @@ export default function GameArt({ id }) {
     return (
       <div className="art art-pl" aria-hidden="true">
         <div className="art-pl-grid">
-          {['🍎', '🍌', '🍇', '🍓'].map((emoji) => <span key={emoji}>{emoji}</span>)}
+          {['🍎', '🍌', '🍇', '🍓'].map((emoji, index) => <span key={emoji} style={{ '--i': index }}>{emoji}</span>)}
         </div>
         <div className="art-pl-word">
-          {Array.from('FRUIT').map((letter, index) => <span key={index}>{letter}</span>)}
+          {Array.from('FRUIT').map((letter, index) => <span key={index} style={{ '--i': index }}>{letter}</span>)}
         </div>
       </div>
     )
@@ -58,8 +61,8 @@ export default function GameArt({ id }) {
   }
   return (
     <div className="art art-cw" aria-hidden="true">
-      {crosswordTiles.map(([letter, row, col]) => (
-        <span key={row + '-' + col} className={row === 0 ? 'is-hot' : ''} style={{ gridRow: row + 1, gridColumn: col + 1 }}>{letter}</span>
+      {crosswordTiles.map(([letter, row, col], index) => (
+        <span key={row + '-' + col} className={row === 0 ? 'is-hot' : ''} style={{ gridRow: row + 1, gridColumn: col + 1, '--i': index }}>{letter}</span>
       ))}
     </div>
   )

@@ -512,7 +512,24 @@ input, select, textarea { font: inherit; color: inherit; }
 .art-sl .cell-a { fill: #fff; }
 .art-sl .cell-b { fill: color-mix(in srgb, var(--accent) 22%, white); }
 .art-ladder path { stroke: #b0743a; stroke-width: 7; stroke-linecap: round; fill: none; }
-.art-snake { stroke: #ff5f6d; stroke-width: 14; stroke-linecap: round; fill: none; }
+.art-snake { stroke: #ff5f6d; stroke-width: 14; stroke-linecap: round; fill: none; stroke-dasharray: 1; }
+.art-snake-head { transform-box: fill-box; transform-origin: center; }
+.art-token { fill: var(--brand); stroke: #fff; stroke-width: 4; }
+
+/* Hover animations for the other cards, in the spirit of Mystery Word's tile flip. */
+.game-card:hover .art-pl-grid span { animation: pop 0.45s calc(var(--i) * 0.09s) both; }
+.game-card:hover .art-pl-word span { animation: jump 0.5s calc(0.35s + var(--i) * 0.07s) both; }
+.game-card:hover .art-snake { animation: snake-draw 0.8s ease-out both; }
+.game-card:hover .art-snake-head { animation: bob 0.4s 0.8s 2 ease-in-out; }
+.game-card:hover .art-token { animation: token-climb 1.1s ease-in-out both; }
+.game-card:hover .art-cw span { animation: deal 0.4s calc(var(--i) * 0.05s) both; }
+@keyframes snake-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes token-climb {
+  0% { transform: translate(0, 0); }
+  15% { transform: translate(0, -14px); }
+  30% { transform: translate(0, 0); }
+  100% { transform: translate(46px, -134px); }
+}
 
 .art-cw { place-items: stretch; grid-template-columns: repeat(5, 32px); grid-auto-rows: 32px; gap: 4px; transform: rotate(-5deg); }
 .art-cw span { display: grid; place-items: center; border-radius: 8px; background: #fff; font-family: var(--font-display); font-size: 20px; font-weight: 800; color: var(--ink); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.1); }
