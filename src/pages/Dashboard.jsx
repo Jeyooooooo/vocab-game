@@ -249,7 +249,6 @@ export default function Dashboard() {
                 <div className="game-card-body">
                   <div className="game-tags">
                     {game.skills.map((skill) => <span key={skill}>{skill}</span>)}
-                    <span className="is-time"><Icon name="timer" size={13} /> {game.time}</span>
                   </div>
                   <h3>{game.name}</h3>
                   <p className="game-tagline">{game.tagline}</p>

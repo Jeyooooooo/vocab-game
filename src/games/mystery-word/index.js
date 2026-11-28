@@ -8,7 +8,6 @@ export default {
   tagline: 'Crack the hidden word, one guess at a time.',
   description: 'Teams take turns guessing a secret word from your lesson. Coloured tiles show which letters are right, misplaced or missing.',
   skills: ['Spelling', 'Deduction'],
-  time: '5–15 min',
   color: '#12b886',
   soft: '#dcf7ec',
   ink: '#0a7a58',

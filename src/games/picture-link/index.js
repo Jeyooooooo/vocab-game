@@ -8,7 +8,6 @@ export default {
   tagline: 'Four pictures. One word. Who sees the link first?',
   description: 'Show four pictures that share one vocabulary word. The class builds the answer from scrambled letter tiles.',
   skills: ['Vocabulary', 'Visual thinking'],
-  time: '5–10 min',
   color: '#ff7a2f',
   soft: '#ffeadb',
   ink: '#b04a0e',

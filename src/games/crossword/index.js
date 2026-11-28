@@ -8,7 +8,6 @@ export default {
   tagline: 'Your word list, turned into a puzzle in one click.',
   description: 'Type your words and clues. The grid builds itself, and the class solves it together on the big screen.',
   skills: ['Definitions', 'Spelling'],
-  time: '10–20 min',
   color: '#7b5cff',
   soft: '#ece6ff',
   ink: '#4a2fc4',

@@ -8,7 +8,6 @@ export default {
   tagline: 'Answer right, roll the die, race to the top.',
   description: 'The classic board race for 2–4 teams. Each turn a team answers one of your question cards before it can roll.',
   skills: ['Review', 'Speaking'],
-  time: '15–30 min',
   color: '#2f8bff',
   soft: '#dfeeff',
   ink: '#1559b8',
