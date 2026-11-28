@@ -1,6 +1,6 @@
-# Classboard
+# ChalkPop
 
-Classboard is a teacher dashboard for classroom game templates. The library currently contains a Crossword Puzzle template with a preview.
+ChalkPop is a set of vocabulary games for the classroom TV. Teachers add their own words and pictures to game templates (Crossword, Picture Link, Wordle-style, Snakes & Ladders and more), then project them and play in teams.
 
 ## Run locally
 

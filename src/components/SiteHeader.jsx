@@ -6,7 +6,7 @@ export default function SiteHeader({ children }) {
       <div className="wrap header-inner">
         <a className="brand" href="#/">
           <span className="brand-mark"><Icon name="logo" size={22} /></span>
-          <span>Classboard<span className="brand-dot">.</span></span>
+          <span>ChalkPop<span className="brand-dot">.</span></span>
         </a>
         <div className="header-actions">{children}</div>
       </div>

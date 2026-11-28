@@ -286,7 +286,7 @@ export default function Dashboard() {
       </main>
 
       <footer className="site-footer wrap">
-        <span>Classboard: vocabulary games for the classroom screen.</span>
+        <span>ChalkPop: vocabulary games for the classroom screen.</span>
         <span>Activities are saved in this browser.</span>
       </footer>
     </>

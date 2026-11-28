@@ -1,4 +1,5 @@
 // Tiny synthesized sound effects (no audio files to download).
+// Kept from the app's old name (Classboard) so the saved sound setting carries over.
 const KEY = 'classboard.sound'
 let enabled = localStorage.getItem(KEY) !== 'off'
 let context = null

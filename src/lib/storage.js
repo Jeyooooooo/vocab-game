@@ -2,6 +2,7 @@ import { newId } from './utils.js'
 
 // Activities live in this browser's localStorage for now.
 // The Supabase client in src/supabaseClient.js can replace this later for cross-device sync.
+// Kept from the app's old name (Classboard) so saved activities aren't lost.
 const KEY = 'classboard.activities.v1'
 
 export function loadActivities() {
@@ -58,6 +59,7 @@ export async function requestPersistentStorage() {
   }
 }
 
+// Kept from the app's old name (Classboard) so older backup files still import.
 const FILE_FORMAT = 'classboard-activities'
 
 // Saves every activity to a .json file the teacher can keep, email or open on another computer.
@@ -68,7 +70,7 @@ export function exportActivities() {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `classboard-backup-${new Date().toISOString().slice(0, 10)}.json`
+  link.download = `chalkpop-backup-${new Date().toISOString().slice(0, 10)}.json`
   document.body.append(link)
   link.click()
   link.remove()
@@ -84,10 +86,10 @@ export async function importActivities(file, isValid) {
   try {
     data = JSON.parse(await file.text())
   } catch {
-    throw new Error("That file isn't a Classboard backup.")
+    throw new Error("That file isn't a ChalkPop backup.")
   }
   const incoming = data?.format === FILE_FORMAT && Array.isArray(data.activities) ? data.activities : null
-  if (!incoming) throw new Error("That file isn't a Classboard backup.")
+  if (!incoming) throw new Error("That file isn't a ChalkPop backup.")
 
   const list = loadActivities()
   const result = { added: 0, skipped: 0, invalid: 0 }
