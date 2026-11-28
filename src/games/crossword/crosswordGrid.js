@@ -7,15 +7,6 @@ export function cellKey(row, col) {
   return row + ',' + col
 }
 
-export function gradeCrossword(words, letters) {
-  return words.map((word) => ({
-    id: word.id,
-    number: word.number,
-    direction: word.direction,
-    correct: word.cells.every((cell) => letters[cellKey(cell.row, cell.col)] === cell.letter),
-  }))
-}
-
 function placeWord(board, entry, row, col, direction) {
   const step = directions[direction]
   const cells = entry.letters.map((letter, index) => {
