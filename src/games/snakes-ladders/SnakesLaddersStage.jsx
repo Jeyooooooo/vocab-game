@@ -272,8 +272,8 @@ export default function SnakesLaddersStage({ content, teams, setActiveTeam }) {
       </aside>
 
       {spotlight && (
-        <div className="sl-spotlight" role="dialog" aria-modal="true" aria-label={team.name + "'s turn"}>
-          <div className="sl-spot-inner">
+        <div className="spotlight" role="dialog" aria-modal="true" aria-label={team.name + "'s turn"}>
+          <div className="spotlight-inner">
             <p className="sl-spot-team" style={{ '--team': team.color }}>
               <span className="sl-token is-static">{turn + 1}</span>
               {team.name}
