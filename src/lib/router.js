@@ -29,8 +29,13 @@ export function matchRoute(path, pattern) {
   if (actual.length !== expected.length) return null
   const params = {}
   for (const [index, part] of expected.entries()) {
-    if (part.startsWith(':')) params[part.slice(1)] = decodeURIComponent(actual[index])
-    else if (part !== actual[index]) return null
+    if (part.startsWith(':')) {
+      try {
+        params[part.slice(1)] = decodeURIComponent(actual[index])
+      } catch {
+        return null
+      }
+    } else if (part !== actual[index]) return null
   }
   return params
 }

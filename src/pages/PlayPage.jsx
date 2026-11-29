@@ -35,7 +35,7 @@ function Lobby({ game, activity, onStart }) {
             <div className="lobby-art"><GameArt id={game.id} /></div>
             <p className="eyebrow is-accent">{game.name}{activity.demo && ' · Demo'}</p>
             <h1>{activity.title}</h1>
-            <p className="lobby-meta">{game.summary(activity.content)} · {game.time}</p>
+            <p className="lobby-meta">{game.summary(activity.content)}</p>
             <h2>How to play</h2>
             <ol className="lobby-steps">
               {game.howToPlay.map((step) => <li key={step}>{step}</li>)}

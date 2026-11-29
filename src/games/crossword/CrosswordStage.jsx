@@ -29,6 +29,7 @@ export default function CrosswordStage({ content }) {
   const [letters, setLetters] = useState({})
   const [marks, setMarks] = useState({})
   const [solved, setSolved] = useState(false)
+  const [gaveUp, setGaveUp] = useState(false)
   const [burst, setBurst] = useState(0)
 
   const keyOf = (cell) => cellKey(cell.row, cell.col)
@@ -52,13 +53,17 @@ export default function CrosswordStage({ content }) {
     focusCell(word.cells.find((cell) => !letters[keyOf(cell)]) ?? word.cells[0])
   }
 
-  function update(nextLetters, nextMarks = marks) {
+  function update(nextLetters, nextMarks = marks, celebrate = true) {
     setLetters(nextLetters)
     setMarks(nextMarks)
     if (!solved && cells.every((cell) => nextLetters[keyOf(cell)] === cell.letter)) {
       setSolved(true)
-      setBurst((count) => count + 1)
-      sfx.win()
+      if (celebrate) {
+        setBurst((count) => count + 1)
+        sfx.win()
+      } else {
+        setGaveUp(true)
+      }
     }
   }
 
@@ -132,7 +137,7 @@ export default function CrosswordStage({ content }) {
     else sfx.good()
   }
 
-  function reveal(words) {
+  function reveal(words, all = false) {
     const nextLetters = { ...letters }
     const nextMarks = { ...marks }
     for (const word of words) {
@@ -143,13 +148,14 @@ export default function CrosswordStage({ content }) {
       }
     }
     sfx.pop()
-    update(nextLetters, nextMarks)
+    update(nextLetters, nextMarks, !all)
   }
 
   function clearAll() {
     setLetters({})
     setMarks({})
     setSolved(false)
+    setGaveUp(false)
   }
 
   function clueButton(word) {
@@ -173,7 +179,9 @@ export default function CrosswordStage({ content }) {
       <Confetti burst={burst} />
       <div className="cw-main">
         <div className="cw-banner" aria-live="polite">
-          {solved ? (
+          {gaveUp ? (
+            <><span className="cw-banner-tag"><Icon name="eye" /> Revealed</span><span>Here are all the answers.</span></>
+          ) : solved ? (
             <><span className="cw-banner-tag is-solved"><Icon name="trophy" /> Solved</span><span>Brilliant work, everyone!</span></>
           ) : activeWord ? (
             <><span className="cw-banner-tag">{activeWord.number} {activeWord.direction}</span><span>{activeWord.definition}</span></>
@@ -193,7 +201,7 @@ export default function CrosswordStage({ content }) {
               return (
                 <div
                   key={key}
-                  className={'cw-cell' + (activeWord?.cells.includes(cell) ? ' is-active' : '') + (mark ? ' is-' + mark : '') + (solved ? ' is-solved' : '')}
+                  className={'cw-cell' + (activeWord?.cells.includes(cell) ? ' is-active' : '') + (mark ? ' is-' + mark : '') + (solved && !gaveUp ? ' is-solved' : '')}
                   style={{ gridRow: cell.row + 1, gridColumn: cell.col + 1, '--d': (cell.row + cell.col) * 0.03 + 's' }}
                 >
                   {cell.number && <span className="cw-num" aria-hidden="true">{cell.number}</span>}
@@ -239,7 +247,7 @@ export default function CrosswordStage({ content }) {
           <span className="cw-progress">{filled} / {cells.length} squares filled</span>
           <button type="button" className="stage-action" onClick={check}><Icon name="check" /> Check answers</button>
           <button type="button" className="stage-action" disabled={!activeWord || solved} onClick={() => reveal([activeWord])}><Icon name="wand" /> Reveal word</button>
-          <button type="button" className="stage-action is-subtle" disabled={solved} onClick={() => reveal(puzzle.words)}><Icon name="eye" /> Reveal all</button>
+          <button type="button" className="stage-action is-subtle" disabled={solved} onClick={() => reveal(puzzle.words, true)}><Icon name="eye" /> Reveal all</button>
           <button type="button" className="stage-action is-subtle" onClick={clearAll}><Icon name="refresh" /> Clear</button>
         </div>
       </div>

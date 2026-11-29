@@ -875,7 +875,7 @@ input, select, textarea { font: inherit; color: inherit; }
 }
 .stage:fullscreen { overflow: auto; }
 .stage :focus-visible { outline-color: #fff; }
-.stage-bar { display: flex; align-items: center; gap: 14px; padding: 12px clamp(12px, 2vw, 28px); }
+.stage-bar { position: relative; z-index: 60; display: flex; align-items: center; gap: 14px; padding: 12px clamp(12px, 2vw, 28px); }
 .stage-btn {
   display: inline-flex;
   align-items: center;
@@ -1372,7 +1372,8 @@ input, select, textarea { font: inherit; color: inherit; }
   display: grid;
   place-items: center;
   overflow-y: auto;
-  padding: max(16px, env(safe-area-inset-top, 0px)) clamp(16px, 4vw, 48px) max(16px, env(safe-area-inset-bottom, 0px));
+  /* Top padding clears the stage header, which stays clickable above the overlay. */
+  padding: calc(84px + env(safe-area-inset-top, 0px)) clamp(16px, 4vw, 48px) max(16px, env(safe-area-inset-bottom, 0px));
   background: rgba(13, 10, 38, 0.72);
   backdrop-filter: blur(4px);
   animation: fade-in 0.2s ease-out;

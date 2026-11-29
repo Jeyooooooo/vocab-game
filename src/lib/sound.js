@@ -1,7 +1,12 @@
 // Tiny synthesized sound effects (no audio files to download).
 // Kept from the app's old name (Classboard) so the saved sound setting carries over.
 const KEY = 'classboard.sound'
-let enabled = localStorage.getItem(KEY) !== 'off'
+let enabled = true
+try {
+  enabled = localStorage.getItem(KEY) !== 'off'
+} catch {
+  // Storage blocked (strict privacy settings): sound stays on and the setting isn't remembered.
+}
 let context = null
 
 export function isSoundOn() {
@@ -10,7 +15,11 @@ export function isSoundOn() {
 
 export function setSoundOn(on) {
   enabled = on
-  localStorage.setItem(KEY, on ? 'on' : 'off')
+  try {
+    localStorage.setItem(KEY, on ? 'on' : 'off')
+  } catch {
+    // Storage blocked: the choice lasts until the page is closed.
+  }
 }
 
 function audio() {

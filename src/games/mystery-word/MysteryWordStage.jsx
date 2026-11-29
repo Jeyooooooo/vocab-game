@@ -245,6 +245,7 @@ export default function MysteryWordStage({ content, teams, award, setActiveTeam 
             <button
               type="button"
               className="stage-action is-subtle"
+              disabled={checking}
               onClick={() => {
                 setStatus('lost')
                 sfx.bad()
