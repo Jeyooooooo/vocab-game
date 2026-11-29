@@ -3,6 +3,7 @@ import { listOps } from '../../lib/utils.js'
 import { MAX_QUESTIONS, blankQuestion } from './data.js'
 
 const boardOptions = [
+  { size: 20, label: 'Mini', detail: '20 squares · about 10 min' },
   { size: 30, label: 'Quick race', detail: '30 squares · about 15 min' },
   { size: 50, label: 'Full game', detail: '50 squares · about 30 min' },
 ]
