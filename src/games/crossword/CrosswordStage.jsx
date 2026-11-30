@@ -6,6 +6,7 @@ import { sfx } from '../../lib/sound.js'
 import { clearBestTime, getBestTime, saveBestTime } from '../../lib/storage.js'
 import { cleanWord } from '../../lib/utils.js'
 import { cellKey, generateCrossword } from './crosswordGrid.js'
+import { pointsForWord } from './data.js'
 
 const arrows = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
 
@@ -18,10 +19,9 @@ function formatTime(ms) {
 }
 
 // Asks which team solved a word the moment it's filled in correctly.
-function ClaimWord({ word, teams, onClaim }) {
+function ClaimWord({ word, points, teams, onClaim }) {
   const firstRef = useRef(null)
   const answer = word.cells.map((cell) => cell.letter).join('')
-  const points = word.cells.length
 
   useEffect(() => {
     firstRef.current?.focus()
@@ -30,7 +30,7 @@ function ClaimWord({ word, teams, onClaim }) {
   return (
     <div className="mw-confirm cw-claim" role="dialog" aria-modal="true" aria-labelledby="cw-claim-title">
       <div className="mw-confirm-card">
-        <p className="mw-confirm-kicker">{word.number} {word.direction} · +{points} points</p>
+        <p className="mw-confirm-kicker">{word.number} {word.direction} · +{points} {points === 1 ? 'point' : 'points'}</p>
         <div className="mw-confirm-word">
           {Array.from(answer).map((letter, index) => <span key={index} className="mw-tile is-correct">{letter}</span>)}
         </div>
@@ -90,11 +90,12 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
   const [queue, setQueue] = useState([])
   const [showFinal, setShowFinal] = useState(false)
   const claiming = queue.length ? puzzle.words.find((word) => word.id === queue[0]) : null
+  const pointsFor = (word) => pointsForWord(content, word.cells.length)
 
   function claimWord(choice) {
     const word = claiming
     if (!word) return
-    if (choice !== 'nobody') award(choice, word.cells.length)
+    if (choice !== 'nobody') award(choice, pointsFor(word))
     setClaims((current) => ({ ...current, [word.id]: choice }))
     setQueue((current) => current.slice(1))
     sfx.good()
@@ -333,7 +334,7 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
   return (
     <div className="cw">
       <Confetti burst={burst} />
-      {claiming && <ClaimWord word={claiming} teams={teams} onClaim={claimWord} />}
+      {claiming && <ClaimWord word={claiming} points={pointsFor(claiming)} teams={teams} onClaim={claimWord} />}
       <div className="cw-main">
         <div className="cw-top">
         <div className="cw-banner" aria-live="polite">
@@ -373,7 +374,7 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
             <>
               <span className="cw-banner-tag">{activeWord.number} {activeWord.direction}</span>
               <span>{activeWord.definition}</span>
-              {hasTeams && !(activeWord.id in claims) && <span className="cw-banner-points">+{activeWord.cells.length}</span>}
+              {hasTeams && !(activeWord.id in claims) && <span className="cw-banner-points">+{pointsFor(activeWord)}</span>}
             </>
           ) : (
             <span>Select a clue to start.</span>

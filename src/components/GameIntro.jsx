@@ -4,7 +4,8 @@ import Icon from './Icon.jsx'
 
 // The "How to play" card students see before a game starts. Rules come from each game's
 // `rules` list; ones marked `teams: true` / `teams: false` only show with / without teams.
-export default function GameIntro({ game, hasTeams, onStart }) {
+// A rule's `text` can be a function of the activity's content, for wording that follows its settings.
+export default function GameIntro({ game, content, hasTeams, onStart }) {
   const startRef = useRef(null)
   // A game without student rules falls back to its teacher steps, so a new game can't break the intro.
   const allRules = game.rules ?? game.howToPlay.map((text) => ({ icon: 'check', text }))
@@ -25,7 +26,7 @@ export default function GameIntro({ game, hasTeams, onStart }) {
             <li key={index} style={{ '--i': index }}>
               <span className="intro-icon"><Icon name={rule.icon} size={26} /></span>
               <div>
-                <p>{rule.text}</p>
+                <p>{typeof rule.text === 'function' ? rule.text(content) : rule.text}</p>
                 {rule.tiles && (
                   <ul className="intro-tiles">
                     {rule.tiles.map(([letter, mark, label]) => (

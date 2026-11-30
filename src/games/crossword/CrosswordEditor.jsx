@@ -1,11 +1,46 @@
 import Icon from '../../components/Icon.jsx'
 import { cleanWord, letterCount, listOps } from '../../lib/utils.js'
-import { MAX_ENTRIES, blankEntry } from './data.js'
+import { MAX_ENTRIES, MAX_WORD_POINTS, blankEntry, defaultScoring } from './data.js'
 
 export default function CrosswordEditor({ content, setContent }) {
   const entries = listOps(content, setContent, 'entries', blankEntry)
+  const scoring = content.scoring ?? defaultScoring()
+  const setScoring = (changes) => setContent((current) => ({ ...current, scoring: { ...(current.scoring ?? defaultScoring()), ...changes } }))
 
   return (
+    <>
+    <section className="panel">
+      <h2 className="panel-title">Scoring</h2>
+      <p className="panel-help">Used when playing in teams. A team wins these points when it solves a word.</p>
+      <div className="settings-row">
+        <label className="field field-compact cw-scoring-mode">
+          <span>Points</span>
+          <select value={scoring.mode} onChange={(event) => setScoring({ mode: event.target.value })}>
+            <option value="letter">1 point per letter</option>
+            <option value="word">Same points for every word</option>
+          </select>
+        </label>
+        {scoring.mode === 'word' && (
+          <label className="field field-compact">
+            <span>Points per word</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min="1"
+              max={MAX_WORD_POINTS}
+              value={Number.isNaN(scoring.points) ? '' : scoring.points}
+              onChange={(event) => setScoring({ points: event.target.valueAsNumber })}
+            />
+          </label>
+        )}
+      </div>
+      <p className="panel-help cw-scoring-example">
+        {scoring.mode === 'word'
+          ? `Every word is worth the same, so THUNDER and SUN both win ${Number.isNaN(scoring.points) ? '…' : scoring.points} ${scoring.points === 1 ? 'point' : 'points'}.`
+          : 'Longer words are worth more: THUNDER wins 7 points, SUN wins 3.'}
+      </p>
+    </section>
+
     <section className="panel">
       <div className="panel-head">
         <h2 className="panel-title">Words &amp; clues</h2>
@@ -55,5 +90,6 @@ export default function CrosswordEditor({ content, setContent }) {
         <Icon name="plus" /> Add word
       </button>
     </section>
+    </>
   )
 }

@@ -122,7 +122,7 @@ export default function PlayPage({ activityId, demoGameId }) {
           setActiveTeam={setActiveTeam}
         />
       ) : (
-        <GameIntro game={game} hasTeams={teams.length > 0} onStart={() => setIntroDone(true)} />
+        <GameIntro game={game} content={activity.content} hasTeams={teams.length > 0} onStart={() => setIntroDone(true)} />
       )}
     </StageShell>
   )

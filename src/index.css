@@ -664,6 +664,8 @@ input, select, textarea { font: inherit; color: inherit; }
 .field input:focus, .field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
 .field-title input { min-height: 56px; font-size: 20px; font-family: var(--font-display); font-weight: 700; }
 .field-compact { width: 200px; }
+.field-compact.cw-scoring-mode { width: 280px; max-width: 100%; }
+.cw-scoring-example { margin-top: 10px; margin-bottom: 0; }
 
 .example-link {
   display: inline-flex;
