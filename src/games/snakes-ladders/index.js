@@ -18,6 +18,13 @@ export default {
     'Reveal the answer. If they got it right, they roll the die and move.',
     'Ladders take you up and snakes send you down. The first team to the last square wins!',
   ],
+  // Shown to students in the "How to play" pop-up.
+  rules: [
+    { icon: 'card', text: 'On your turn, your team answers a question card.' },
+    { icon: 'check', text: 'Right answer? Roll the die and move. Wrong answer? Stay where you are.' },
+    { icon: 'arrow', text: 'Ladders take you up. Snakes slide you down!' },
+    { icon: 'trophy', text: 'The first team to reach the last square wins!' },
+  ],
   editorTitle: 'Write your question cards',
   editorHelp: 'Write the questions teams must answer before they roll. Add the answer too so you can check it quickly.',
   sampleTitle: 'Grammar & vocabulary mix',

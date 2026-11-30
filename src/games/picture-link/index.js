@@ -17,6 +17,13 @@ export default {
     'Students raise hands to answer. Tap the letter tiles (or type) to spell their guess.',
     'Stuck? Reveal a hint or a letter. Each revealed letter makes the puzzle worth one point less.',
   ],
+  // Shown to students in the "How to play" pop-up. `teams` limits a rule to team / no-team games.
+  rules: [
+    { icon: 'eye', text: 'Look at the 4 pictures. They all go with one word.' },
+    { icon: 'pencil', text: 'Raise your hand, say the word, and spell it with the letter tiles.' },
+    { icon: 'trophy', text: 'A right answer wins 3 points. Each hint letter takes away 1 point.', teams: true },
+    { icon: 'bulb', text: 'Stuck? Your teacher can show you a letter.', teams: false },
+  ],
   editorTitle: 'Build your picture puzzles',
   editorHelp: 'For each puzzle, add four pictures and the one word that links them.',
   sampleTitle: 'Everyday words',

@@ -59,10 +59,10 @@ export default function MysteryWordEditor({ content, setContent }) {
                   </span>
                 </label>
                 <label className="field">
-                  <span>Hint <em>optional</em></span>
+                  <span>Definition <em>optional</em></span>
                   <input
                     value={item.hint}
-                    placeholder="e.g. Earth is one of these"
+                    placeholder="e.g. A large object in space that moves around a star"
                     onChange={(event) => words.update(item.id, { hint: event.target.value })}
                   />
                 </label>

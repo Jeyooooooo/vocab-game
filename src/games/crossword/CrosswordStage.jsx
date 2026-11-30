@@ -1,13 +1,63 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Confetti from '../../components/Confetti.jsx'
+import FinalScreen from '../../components/FinalScreen.jsx'
 import Icon from '../../components/Icon.jsx'
 import { sfx } from '../../lib/sound.js'
+import { clearBestTime, getBestTime, saveBestTime } from '../../lib/storage.js'
 import { cleanWord } from '../../lib/utils.js'
 import { cellKey, generateCrossword } from './crosswordGrid.js'
 
 const arrows = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
 
-export default function CrosswordStage({ content }) {
+function formatTime(ms) {
+  const total = Math.floor(ms / 1000)
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const seconds = String(total % 60).padStart(2, '0')
+  return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}` : `${minutes}:${seconds}`
+}
+
+// Asks which team solved a word the moment it's filled in correctly.
+function ClaimWord({ word, teams, onClaim }) {
+  const firstRef = useRef(null)
+  const answer = word.cells.map((cell) => cell.letter).join('')
+  const points = word.cells.length
+
+  useEffect(() => {
+    firstRef.current?.focus()
+  }, [word])
+
+  return (
+    <div className="mw-confirm cw-claim" role="dialog" aria-modal="true" aria-labelledby="cw-claim-title">
+      <div className="mw-confirm-card">
+        <p className="mw-confirm-kicker">{word.number} {word.direction} · +{points} points</p>
+        <div className="mw-confirm-word">
+          {Array.from(answer).map((letter, index) => <span key={index} className="mw-tile is-correct">{letter}</span>)}
+        </div>
+        <h2 id="cw-claim-title" className="cw-claim-title">Correct! Which team got it?</h2>
+        <div className="cw-claim-teams">
+          {teams.map((team, index) => (
+            <button
+              key={index}
+              ref={index === 0 ? firstRef : undefined}
+              type="button"
+              className="cw-claim-team"
+              style={{ '--team': team.color }}
+              onClick={() => onClaim(index)}
+            >
+              <span className="team-swatch" /> {team.name}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="mw-confirm-edit" onClick={() => onClaim('nobody')}>
+          Nobody (no points)
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export default function CrosswordStage({ content, activityKey, teams = [], award }) {
   const puzzle = useMemo(
     () =>
       generateCrossword(
@@ -30,6 +80,70 @@ export default function CrosswordStage({ content }) {
   const [marks, setMarks] = useState({})
   const [solved, setSolved] = useState(false)
   const [burst, setBurst] = useState(0)
+  const [revealedWords, setRevealedWords] = useState(0)
+
+  // Teams: each word solved correctly goes to a team (1 point per letter), chosen in a pop-up.
+  // claims maps word id -> team index, 'nobody' or 'revealed'; queue holds words still waiting for a choice.
+  const hasTeams = teams.length > 0
+  const [claims, setClaims] = useState({})
+  const [queue, setQueue] = useState([])
+  const [showFinal, setShowFinal] = useState(false)
+  const claiming = queue.length ? puzzle.words.find((word) => word.id === queue[0]) : null
+
+  function claimWord(choice) {
+    const word = claiming
+    if (!word) return
+    if (choice !== 'nobody') award(choice, word.cells.length)
+    setClaims((current) => ({ ...current, [word.id]: choice }))
+    setQueue((current) => current.slice(1))
+    sfx.good()
+  }
+
+  // Time attack: a stopwatch runs from the moment the puzzle opens and stops when it's solved.
+  // `acc` is time banked before the last pause; `since` is when the current run started (null = stopped).
+  const [clock, setClock] = useState(() => ({ acc: 0, since: Date.now() }))
+  const [now, setNow] = useState(() => Date.now())
+  const running = clock.since != null
+  const elapsed = clock.acc + (running ? now - clock.since : 0)
+
+  useEffect(() => {
+    if (!running) return
+    const interval = setInterval(() => setNow(Date.now()), 250)
+    return () => clearInterval(interval)
+  }, [running])
+
+  // Best time for this crossword in this browser. Only clean solves (no revealed words) count.
+  const wordsSignature = useMemo(() => content.entries.map((entry) => cleanWord(entry.word)).sort().join('|'), [content])
+  const [best, setBest] = useState(() => getBestTime(activityKey, wordsSignature))
+  const [result, setResult] = useState(null) // { ms, helped, newBest, previous }
+
+  function recordSolve(helped) {
+    const ms = clock.acc + (clock.since != null ? Date.now() - clock.since : 0)
+    const newBest = !helped && (best == null || ms < best)
+    if (newBest) {
+      saveBestTime(activityKey, wordsSignature, ms)
+      setBest(ms)
+    }
+    setResult({ ms, helped, newBest, previous: best })
+  }
+
+  function resetBest() {
+    if (!window.confirm('Reset the best time for this crossword?')) return
+    clearBestTime(activityKey)
+    setBest(null)
+  }
+
+  function stopClock() {
+    setClock((current) => (current.since == null ? current : { acc: current.acc + Date.now() - current.since, since: null }))
+  }
+
+  function toggleClock() {
+    if (running) stopClock()
+    else {
+      setNow(Date.now())
+      setClock((current) => ({ acc: current.acc, since: Date.now() }))
+    }
+  }
 
   const keyOf = (cell) => cellKey(cell.row, cell.col)
   const filled = cells.filter((cell) => letters[keyOf(cell)]).length
@@ -52,11 +166,24 @@ export default function CrosswordStage({ content }) {
     focusCell(word.cells.find((cell) => !letters[keyOf(cell)]) ?? word.cells[0])
   }
 
-  function update(nextLetters, nextMarks = marks) {
+  // `justRevealed` covers words revealed in this same action, before revealedWords state catches up.
+  // Words completed by typing get a "which team?" pop-up; words completed by a reveal earn nobody points.
+  function update(nextLetters, nextMarks = marks, justRevealed = 0, byReveal = false) {
     setLetters(nextLetters)
     setMarks(nextMarks)
+    if (hasTeams) {
+      const done = puzzle.words.filter(
+        (word) => !(word.id in claims) && !queue.includes(word.id) && word.cells.every((cell) => nextLetters[keyOf(cell)] === cell.letter),
+      )
+      if (done.length) {
+        if (byReveal) setClaims((current) => ({ ...current, ...Object.fromEntries(done.map((word) => [word.id, 'revealed'])) }))
+        else setQueue((current) => [...current, ...done.map((word) => word.id)])
+      }
+    }
     if (!solved && cells.every((cell) => nextLetters[keyOf(cell)] === cell.letter)) {
       setSolved(true)
+      recordSolve(revealedWords + justRevealed > 0)
+      stopClock()
       setBurst((count) => count + 1)
       sfx.win()
     }
@@ -143,17 +270,30 @@ export default function CrosswordStage({ content }) {
       }
     }
     sfx.pop()
-    update(nextLetters, nextMarks)
+    const newlyRevealed = words.filter((word) => word.cells.some((cell) => letters[keyOf(cell)] !== cell.letter)).length
+    setRevealedWords((count) => count + newlyRevealed)
+    update(nextLetters, nextMarks, newlyRevealed, true)
   }
 
+  // Clearing starts a fresh attempt, so the stopwatch goes back to zero too.
   function clearAll() {
     setLetters({})
     setMarks({})
     setSolved(false)
+    setResult(null)
+    setRevealedWords(0)
+    // Points already given stay on the scoreboard; only the per-word claims start over.
+    setClaims({})
+    setQueue([])
+    setShowFinal(false)
+    setNow(Date.now())
+    setClock({ acc: 0, since: Date.now() })
   }
 
   function clueButton(word) {
     const done = word.cells.every((cell) => letters[keyOf(cell)])
+    const claim = claims[word.id]
+    const team = typeof claim === 'number' ? teams[claim] : null
     return (
       <li key={word.id}>
         <button
@@ -163,23 +303,97 @@ export default function CrosswordStage({ content }) {
         >
           <span className="cw-clue-num">{word.number}</span>
           <span>{word.definition}</span>
+          {team && (
+            <span className="cw-clue-team" style={{ '--team': team.color }} title={'Solved by ' + team.name}>
+              <span className="sr-only">Solved by {team.name}</span>
+            </span>
+          )}
         </button>
       </li>
+    )
+  }
+
+  if (showFinal) {
+    return (
+      <FinalScreen
+        teams={teams}
+        kicker={result ? `Crossword solved in ${formatTime(result.ms)}!` : 'Crossword solved!'}
+        onRestart={clearAll}
+      />
     )
   }
 
   return (
     <div className="cw">
       <Confetti burst={burst} />
+      {claiming && <ClaimWord word={claiming} teams={teams} onClaim={claimWord} />}
       <div className="cw-main">
+        <div className="cw-top">
         <div className="cw-banner" aria-live="polite">
-          {solved ? (
-            <><span className="cw-banner-tag is-solved"><Icon name="trophy" /> Solved</span><span>Brilliant work, everyone!</span></>
+          {solved && result ? (
+            <>
+              <span className={'cw-banner-tag is-solved' + (result.newBest ? ' is-record' : '')}>
+                <Icon name="trophy" /> {result.newBest ? 'New best time!' : 'Solved'}
+              </span>
+              <span>
+                {result.newBest
+                  ? result.previous != null
+                    ? `${formatTime(result.ms)}, beating ${formatTime(result.previous)}!`
+                    : `${formatTime(result.ms)}. That's the time to beat!`
+                  : result.helped
+                    ? `In ${formatTime(result.ms)} with ${revealedWords} ${revealedWords === 1 ? 'word' : 'words'} revealed. Best times only count without reveals.`
+                    : `In ${formatTime(result.ms)}. The best is ${formatTime(best)}.`}
+              </span>
+              {hasTeams && !claiming && (
+                <button type="button" className="stage-cta cw-final-btn" onClick={() => setShowFinal(true)}>
+                  See final scores <Icon name="arrow" />
+                </button>
+              )}
+            </>
+          ) : solved ? (
+            <><span className="cw-banner-tag is-solved"><Icon name="trophy" /> Solved</span><span>In {formatTime(elapsed)}!</span></>
           ) : activeWord ? (
-            <><span className="cw-banner-tag">{activeWord.number} {activeWord.direction}</span><span>{activeWord.definition}</span></>
+            <>
+              <span className="cw-banner-tag">{activeWord.number} {activeWord.direction}</span>
+              <span>{activeWord.definition}</span>
+              {hasTeams && !(activeWord.id in claims) && <span className="cw-banner-points">+{activeWord.cells.length}</span>}
+            </>
           ) : (
             <span>Select a clue to start.</span>
           )}
+        </div>
+        {/* Compact stopwatch beside the clue, so the grid keeps as much room as possible. */}
+        <div
+          className={'cw-stopwatch' + (solved ? ' is-solved' : running ? '' : ' is-paused')}
+          title={solved ? 'Final time' : running ? 'Time attack' : 'Paused'}
+        >
+          <div className="cw-stopwatch-row">
+            <Icon name="timer" size={20} />
+            <span className="cw-stopwatch-time" role="timer" aria-label={(solved ? 'Final time ' : running ? 'Time ' : 'Paused at ') + formatTime(elapsed)}>
+              {formatTime(elapsed)}
+            </span>
+            {!solved && (
+              <button
+                type="button"
+                className="cw-stopwatch-btn"
+                onClick={toggleClock}
+                aria-label={running ? 'Pause stopwatch' : 'Resume stopwatch'}
+                title={running ? 'Pause' : 'Resume'}
+              >
+                <Icon name={running ? 'pause' : 'play'} size={16} />
+              </button>
+            )}
+          </div>
+          <span className={'cw-best' + (result?.newBest ? ' is-new' : '')}>
+            <Icon name="trophy" size={14} />
+            {best != null ? <>Best <strong>{formatTime(best)}</strong></> : 'No best yet'}
+            {best != null && (
+              <button type="button" className="cw-best-reset" onClick={resetBest} aria-label="Reset best time" title="Reset best time">
+                <Icon name="close" size={12} />
+              </button>
+            )}
+          </span>
+        </div>
         </div>
         {puzzle.groupCount > 1 && (
           <p className="cw-note">Some words couldn't cross the others, so they appear in separate groups.</p>

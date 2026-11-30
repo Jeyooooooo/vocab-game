@@ -10,11 +10,11 @@ export function defaultContent() {
 
 export function sampleContent() {
   const words = [
-    ['planet', 'Earth and Mars are both one of these.'],
-    ['ocean', 'A huge body of salt water.'],
-    ['magnet', 'It pulls iron and steel towards it.'],
+    ['planet', 'A large round object in space that moves around a star, like Earth or Mars.'],
+    ['ocean', 'A huge body of salt water that covers much of the Earth.'],
+    ['magnet', 'An object that pulls iron and steel towards it.'],
     ['fossil', 'The remains of an ancient plant or animal, turned to stone.'],
-    ['cloud', 'Tiny water drops floating in the sky.'],
+    ['cloud', 'A mass of tiny water drops floating in the sky.'],
   ]
   return { maxGuesses: 6, checkDictionary: true, words: words.map(([word, hint]) => ({ id: newId(), word, hint })) }
 }

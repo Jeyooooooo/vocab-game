@@ -41,7 +41,8 @@ export default function StageShell({ game, title, teams, onScore, activeTeam, on
           <strong>{title}</strong>
         </div>
         <div className="stage-tools">
-          <Timer onExit={onExit} />
+          {/* Games with their own stopwatch (time attack) don't need the countdown too. */}
+          {!game.stopwatch && <Timer onExit={onExit} />}
           <button type="button" className="stage-btn" onClick={toggleSound} aria-label={sound ? 'Mute sounds' : 'Turn sounds on'} title={sound ? 'Mute sounds' : 'Turn sounds on'}>
             <Icon name={sound ? 'soundOn' : 'soundOff'} />
           </button>

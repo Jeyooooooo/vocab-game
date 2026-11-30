@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import GameArt from '../components/GameArt.jsx'
+import GameIntro from '../components/GameIntro.jsx'
 import Icon from '../components/Icon.jsx'
 import SiteHeader from '../components/SiteHeader.jsx'
 import StageShell from '../components/StageShell.jsx'
@@ -95,6 +96,7 @@ export default function PlayPage({ activityId, demoGameId }) {
   const game = activity && gameById[activity.gameId]
   const [teams, setTeams] = useState(null)
   const [activeTeam, setActiveTeam] = useState(null)
+  const [introDone, setIntroDone] = useState(false)
 
   if (!game) return <NotFound message="This activity doesn't exist in this browser. It may have been deleted." />
   if (!teams) return <Lobby game={game} activity={activity} onStart={setTeams} />
@@ -110,7 +112,18 @@ export default function PlayPage({ activityId, demoGameId }) {
 
   return (
     <StageShell game={game} title={activity.title} teams={teams} onScore={award} activeTeam={activeTeam} onExit={exit}>
-      <game.Stage content={activity.content} teams={teams} award={award} setActiveTeam={setActiveTeam} />
+      {/* The game only mounts after the rules are read, so nothing (like the crossword stopwatch) starts early. */}
+      {introDone ? (
+        <game.Stage
+          content={activity.content}
+          activityKey={activityId ?? 'demo-' + demoGameId}
+          teams={teams}
+          award={award}
+          setActiveTeam={setActiveTeam}
+        />
+      ) : (
+        <GameIntro game={game} hasTeams={teams.length > 0} onStart={() => setIntroDone(true)} />
+      )}
     </StageShell>
   )
 }

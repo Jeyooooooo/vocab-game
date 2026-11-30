@@ -124,3 +124,42 @@ export async function importActivities(file, isValid) {
   if (result.added) write(list)
   return result
 }
+
+// Best times for time-attack games, per activity: { [activityKey]: { ms, words, at } }.
+// `words` is a signature of the puzzle's answers, so a record is dropped once the teacher edits the words.
+// Records are tiny, so they aren't removed when an activity is deleted (that keeps Undo lossless).
+const BEST_KEY = 'classboard.bestTimes.v1'
+
+function loadBestTimes() {
+  try {
+    const map = JSON.parse(localStorage.getItem(BEST_KEY) || '{}')
+    return map && typeof map === 'object' ? map : {}
+  } catch {
+    return {}
+  }
+}
+
+export function getBestTime(activityKey, words) {
+  const record = loadBestTimes()[activityKey]
+  return record && record.words === words && Number.isFinite(record.ms) ? record.ms : null
+}
+
+export function saveBestTime(activityKey, words, ms) {
+  const map = loadBestTimes()
+  map[activityKey] = { ms, words, at: Date.now() }
+  try {
+    localStorage.setItem(BEST_KEY, JSON.stringify(map))
+  } catch {
+    // Storage full: the record just isn't kept. Not worth interrupting the game over.
+  }
+}
+
+export function clearBestTime(activityKey) {
+  const map = loadBestTimes()
+  delete map[activityKey]
+  try {
+    localStorage.setItem(BEST_KEY, JSON.stringify(map))
+  } catch {
+    // Ignore, as above.
+  }
+}

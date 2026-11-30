@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Confetti from '../../components/Confetti.jsx'
 import FinalScreen from '../../components/FinalScreen.jsx'
 import Icon from '../../components/Icon.jsx'
@@ -11,14 +11,44 @@ const keyboardRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']
 const rank = { absent: 1, present: 2, correct: 3 }
 const markText = { correct: 'right spot', present: 'in the word, wrong spot', absent: 'not in the word' }
 
+// Pops up over the board when a guess is complete. Backspace (or "Change it") removes the last
+// letter, which closes it again; Enter presses the focused "Submit answer" button.
+function SubmitGuess({ letters, team, checking, message, onSubmit, onEdit }) {
+  const submitRef = useRef(null)
+
+  useEffect(() => {
+    submitRef.current?.focus()
+  }, [])
+
+  return (
+    <div className="mw-confirm" role="dialog" aria-modal="true" aria-labelledby="mw-confirm-title">
+      <div className="mw-confirm-card" style={team ? { '--team': team.color } : undefined}>
+        <p id="mw-confirm-title" className="mw-confirm-kicker">{team ? 'Guess from ' + team.name : 'Your guess'}</p>
+        <div key={message?.id} className={'mw-confirm-word' + (message ? ' shake' : '')}>
+          {letters.map((letter, index) => <span key={index} className="mw-tile is-filled">{letter}</span>)}
+        </div>
+        <p className={'mw-confirm-note' + (message && !checking ? ' is-error' : '')} aria-live="assertive">
+          {checking ? 'Checking the dictionary…' : message ? message.text : 'Ready to check this word?'}
+        </p>
+        <button ref={submitRef} type="button" className="stage-cta mw-confirm-submit" onClick={onSubmit} disabled={checking}>
+          <Icon name="check" /> Submit answer
+        </button>
+        <button type="button" className="mw-confirm-edit" onClick={onEdit} disabled={checking}>
+          <Icon name="backspace" size={18} /> Change it
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export default function MysteryWordStage({ content, teams, award, setActiveTeam }) {
   const { words, maxGuesses } = content
   const [round, setRound] = useState(0)
   const [guesses, setGuesses] = useState([])
   const [input, setInput] = useState('')
   const [status, setStatus] = useState('playing')
-  const [showHint, setShowHint] = useState(false)
   const [message, setMessage] = useState(null)
+  const [revealed, setRevealed] = useState([])
   const [checking, setChecking] = useState(false)
   const [burst, setBurst] = useState(0)
   const [awarded, setAwarded] = useState(null)
@@ -42,6 +72,23 @@ export default function MysteryWordStage({ content, teams, award, setActiveTeam 
       const mark = guess.marks[index]
       if (rank[mark] > (rank[keyStates[letter]] ?? 0)) keyStates[letter] = mark
     })
+  }
+
+  // Hints reveal a letter in its correct spot. Spots the class already has in green don't count,
+  // and at least one spot always stays hidden so a hint never gives the whole word away.
+  const answerLetters = Array.from(answer)
+  const knownSpots = new Set(revealed)
+  for (const guess of guesses) guess.marks.forEach((mark, index) => mark === 'correct' && knownSpots.add(index))
+  const hiddenSpots = answerLetters.map((_, index) => index).filter((index) => !knownSpots.has(index))
+  const canHint = hiddenSpots.length > 1
+
+  // Each hint costs the team whose turn it is 1 point. Scores never drop below 0 (award clamps),
+  // so a team on 0 isn't pushed into negatives.
+  function giveHint() {
+    if (!canHint) return
+    setRevealed([...revealed, hiddenSpots[Math.floor(Math.random() * hiddenSpots.length)]])
+    if (turn != null) award(turn, -1)
+    sfx.pop()
   }
 
   function flash(text) {
@@ -96,8 +143,8 @@ export default function MysteryWordStage({ content, teams, award, setActiveTeam 
     setGuesses([])
     setInput('')
     setStatus('playing')
-    setShowHint(false)
     setMessage(null)
+    setRevealed([])
     setAwarded(null)
   }
 
@@ -106,8 +153,8 @@ export default function MysteryWordStage({ content, teams, award, setActiveTeam 
     setGuesses([])
     setInput('')
     setStatus('playing')
-    setShowHint(false)
     setMessage(null)
+    setRevealed([])
     setAwarded(null)
     setFinished(false)
   }
@@ -152,15 +199,34 @@ export default function MysteryWordStage({ content, teams, award, setActiveTeam 
   }
 
   const lastGuess = guesses.at(-1)
+  // Once the last letter is in, ask before using up a guess instead of relying on an Enter key.
+  const confirming = status === 'playing' && typed.length === length
 
   return (
-    <div className="mw">
+    <div className={'mw' + (item.hint ? ' has-definition' : '')}>
       <Confetti burst={burst} />
       <div className="mw-play">
+        {/* Shown from the start of each word so the class has a meaning to work from, not just letters. */}
+        {item.hint && (
+          <div key={round} className="mw-definition">
+            <span className="mw-definition-label"><Icon name="bulb" size={18} /> Definition</span>
+            <p>{item.hint}</p>
+          </div>
+        )}
         <div className="mw-toast-slot" aria-live="assertive">
-          {checking && <p className="stage-toast is-info">Checking the dictionary…</p>}
-          {!checking && message && <p key={message.id} className="stage-toast">{message.text}</p>}
+          {!confirming && checking && <p className="stage-toast is-info">Checking the dictionary…</p>}
+          {!confirming && !checking && message && <p key={message.id} className="stage-toast">{message.text}</p>}
         </div>
+        {confirming && (
+          <SubmitGuess
+            letters={typed}
+            team={turn != null ? teams[turn] : null}
+            checking={checking}
+            message={message}
+            onSubmit={submit}
+            onEdit={() => press('BACK')}
+          />
+        )}
         <div className="mw-board" style={{ '--len': length, '--rows': maxGuesses }} role="grid" aria-label="Guesses">
           {Array.from({ length: maxGuesses }, (_, row) => {
             const guess = guesses[row]
@@ -175,15 +241,17 @@ export default function MysteryWordStage({ content, teams, award, setActiveTeam 
                 {Array.from({ length }, (_, col) => {
                   const mark = guess?.marks[col]
                   const letter = letters[col] ?? ''
+                  // A hinted letter shows faintly in the row being typed until someone types over it.
+                  const hinted = current && !letter && revealed.includes(col) ? answerLetters[col] : ''
                   return (
                     <div
                       key={col}
                       role="gridcell"
-                      className={'mw-tile' + (mark ? ' is-' + mark : letter ? ' is-filled' : '')}
+                      className={'mw-tile' + (mark ? ' is-' + mark : letter ? ' is-filled' : hinted ? ' is-hinted' : '')}
                       style={mark ? { animationDelay: col * 0.13 + 's' } : undefined}
-                      aria-label={letter ? letter + (mark ? ', ' + markText[mark] : '') : 'empty'}
+                      aria-label={letter ? letter + (mark ? ', ' + markText[mark] : '') : hinted ? 'hint: ' + hinted : 'empty'}
                     >
-                      {letter}
+                      {letter || hinted}
                     </div>
                   )
                 })}
@@ -195,9 +263,6 @@ export default function MysteryWordStage({ content, teams, award, setActiveTeam 
         <div className="mw-keyboard" aria-label="On-screen keyboard">
           {keyboardRows.map((row, rowIndex) => (
             <div className="mw-key-row" key={row}>
-              {rowIndex === 2 && (
-                <button type="button" className="mw-key is-wide" onClick={() => press('ENTER')} {...keepFocus}>Enter</button>
-              )}
               {Array.from(row).map((key) => (
                 <button
                   key={key}
@@ -235,13 +300,25 @@ export default function MysteryWordStage({ content, teams, award, setActiveTeam 
                 <small>Solve it now for +{pointsFor(guesses.length + 1)}</small>
               </div>
             )}
-            {item.hint && (showHint ? (
-              <div className="hint-card"><Icon name="bulb" /><p>{item.hint}</p></div>
-            ) : (
-              <button type="button" className="stage-action" onClick={() => setShowHint(true)} {...keepFocus}>
-                <Icon name="bulb" /> Show hint
-              </button>
-            ))}
+            {revealed.length > 0 && (
+              <div className="hint-card mw-hint">
+                <Icon name="bulb" />
+                <div>
+                  <p>{revealed.length === 1 ? 'Hint letter' : 'Hint letters'}</p>
+                  <div className="mw-hint-word" aria-label={'Hint: ' + answerLetters.map((letter, index) => (revealed.includes(index) ? letter : 'blank')).join(', ')}>
+                    {answerLetters.map((letter, index) => (
+                      <span key={index} className={revealed.includes(index) ? 'is-shown' : ''}>{revealed.includes(index) ? letter : ''}</span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+            <button type="button" className="stage-action" onClick={giveHint} disabled={!canHint} {...keepFocus}>
+              <Icon name="bulb" /> {!canHint ? 'No more hints' : revealed.length ? 'Show another letter' : 'Show hint'}
+            </button>
+            {canHint && turn != null && (
+              <p className="hint-cost">Costs {teams[turn].name} 1 point{teams[turn].score === 0 ? ' (they have none left to lose)' : ''}</p>
+            )}
             <button
               type="button"
               className="stage-action is-subtle"
