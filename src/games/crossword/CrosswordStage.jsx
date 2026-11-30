@@ -79,6 +79,7 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
   const [letters, setLetters] = useState({})
   const [marks, setMarks] = useState({})
   const [solved, setSolved] = useState(false)
+  const [gaveUp, setGaveUp] = useState(false)
   const [burst, setBurst] = useState(0)
   const [revealedWords, setRevealedWords] = useState(0)
 
@@ -168,7 +169,8 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
 
   // `justRevealed` covers words revealed in this same action, before revealedWords state catches up.
   // Words completed by typing get a "which team?" pop-up; words completed by a reveal earn nobody points.
-  function update(nextLetters, nextMarks = marks, justRevealed = 0, byReveal = false) {
+  // `celebrate` is false for "Reveal all", which counts as giving up: no confetti and no best time.
+  function update(nextLetters, nextMarks = marks, justRevealed = 0, byReveal = false, celebrate = true) {
     setLetters(nextLetters)
     setMarks(nextMarks)
     if (hasTeams) {
@@ -182,10 +184,14 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
     }
     if (!solved && cells.every((cell) => nextLetters[keyOf(cell)] === cell.letter)) {
       setSolved(true)
-      recordSolve(revealedWords + justRevealed > 0)
       stopClock()
-      setBurst((count) => count + 1)
-      sfx.win()
+      if (celebrate) {
+        recordSolve(revealedWords + justRevealed > 0)
+        setBurst((count) => count + 1)
+        sfx.win()
+      } else {
+        setGaveUp(true)
+      }
     }
   }
 
@@ -259,7 +265,7 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
     else sfx.good()
   }
 
-  function reveal(words) {
+  function reveal(words, all = false) {
     const nextLetters = { ...letters }
     const nextMarks = { ...marks }
     for (const word of words) {
@@ -272,7 +278,7 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
     sfx.pop()
     const newlyRevealed = words.filter((word) => word.cells.some((cell) => letters[keyOf(cell)] !== cell.letter)).length
     setRevealedWords((count) => count + newlyRevealed)
-    update(nextLetters, nextMarks, newlyRevealed, true)
+    update(nextLetters, nextMarks, newlyRevealed, true, !all)
   }
 
   // Clearing starts a fresh attempt, so the stopwatch goes back to zero too.
@@ -280,6 +286,7 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
     setLetters({})
     setMarks({})
     setSolved(false)
+    setGaveUp(false)
     setResult(null)
     setRevealedWords(0)
     // Points already given stay on the scoreboard; only the per-word claims start over.
@@ -330,7 +337,17 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
       <div className="cw-main">
         <div className="cw-top">
         <div className="cw-banner" aria-live="polite">
-          {solved && result ? (
+          {gaveUp ? (
+            <>
+              <span className="cw-banner-tag"><Icon name="eye" /> Revealed</span>
+              <span>Here are all the answers.</span>
+              {hasTeams && !claiming && (
+                <button type="button" className="stage-cta cw-final-btn" onClick={() => setShowFinal(true)}>
+                  See final scores <Icon name="arrow" />
+                </button>
+              )}
+            </>
+          ) : solved && result ? (
             <>
               <span className={'cw-banner-tag is-solved' + (result.newBest ? ' is-record' : '')}>
                 <Icon name="trophy" /> {result.newBest ? 'New best time!' : 'Solved'}
@@ -364,7 +381,7 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
         </div>
         {/* Compact stopwatch beside the clue, so the grid keeps as much room as possible. */}
         <div
-          className={'cw-stopwatch' + (solved ? ' is-solved' : running ? '' : ' is-paused')}
+          className={'cw-stopwatch' + (gaveUp ? ' is-revealed' : solved ? ' is-solved' : running ? '' : ' is-paused')}
           title={solved ? 'Final time' : running ? 'Time attack' : 'Paused'}
         >
           <div className="cw-stopwatch-row">
@@ -407,7 +424,7 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
               return (
                 <div
                   key={key}
-                  className={'cw-cell' + (activeWord?.cells.includes(cell) ? ' is-active' : '') + (mark ? ' is-' + mark : '') + (solved ? ' is-solved' : '')}
+                  className={'cw-cell' + (activeWord?.cells.includes(cell) ? ' is-active' : '') + (mark ? ' is-' + mark : '') + (solved && !gaveUp ? ' is-solved' : '')}
                   style={{ gridRow: cell.row + 1, gridColumn: cell.col + 1, '--d': (cell.row + cell.col) * 0.03 + 's' }}
                 >
                   {cell.number && <span className="cw-num" aria-hidden="true">{cell.number}</span>}
@@ -453,7 +470,7 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
           <span className="cw-progress">{filled} / {cells.length} squares filled</span>
           <button type="button" className="stage-action" onClick={check}><Icon name="check" /> Check answers</button>
           <button type="button" className="stage-action" disabled={!activeWord || solved} onClick={() => reveal([activeWord])}><Icon name="wand" /> Reveal word</button>
-          <button type="button" className="stage-action is-subtle" disabled={solved} onClick={() => reveal(puzzle.words)}><Icon name="eye" /> Reveal all</button>
+          <button type="button" className="stage-action is-subtle" disabled={solved} onClick={() => reveal(puzzle.words, true)}><Icon name="eye" /> Reveal all</button>
           <button type="button" className="stage-action is-subtle" onClick={clearAll}><Icon name="refresh" /> Clear</button>
         </div>
       </div>

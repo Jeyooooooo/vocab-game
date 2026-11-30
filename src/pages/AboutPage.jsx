@@ -126,7 +126,6 @@ export default function AboutPage() {
                 <div>
                   <h3>{game.name}</h3>
                   <p>{game.description}</p>
-                  <p className="about-game-meta"><Icon name="timer" size={16} /> About {game.time} per round</p>
                 </div>
               </li>
             ))}

@@ -6,7 +6,9 @@ import Icon from './Icon.jsx'
 // `rules` list; ones marked `teams: true` / `teams: false` only show with / without teams.
 export default function GameIntro({ game, hasTeams, onStart }) {
   const startRef = useRef(null)
-  const rules = game.rules.filter((rule) => rule.teams == null || rule.teams === hasTeams)
+  // A game without student rules falls back to its teacher steps, so a new game can't break the intro.
+  const allRules = game.rules ?? game.howToPlay.map((text) => ({ icon: 'check', text }))
+  const rules = allRules.filter((rule) => rule.teams == null || rule.teams === hasTeams)
 
   useEffect(() => {
     startRef.current?.focus()

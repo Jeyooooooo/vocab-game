@@ -130,8 +130,10 @@ export default function SnakesLaddersStage({ content, teams, setActiveTeam }) {
     }
     later(() => {
       setDie(value)
-      move(value)
+      setPhase('rolled')
+      sfx.pop()
     }, 680)
+    later(() => move(value), 1500)
   }
 
   function move(value) {
@@ -184,6 +186,7 @@ export default function SnakesLaddersStage({ content, teams, setActiveTeam }) {
     return <FinalScreen teams={teams} winnerIndex={winner} kicker={`First to square ${size}!`} onRestart={restart} />
   }
 
+  const spotlight = ['ask', 'judge', 'roll', 'rolling', 'rolled'].includes(phase)
   const ladderStarts = new Set(Object.keys(board.ladders).map(Number))
   const snakeHeads = new Set(Object.keys(board.snakes).map(Number))
 
@@ -245,42 +248,15 @@ export default function SnakesLaddersStage({ content, teams, setActiveTeam }) {
           <strong>{team.name}</strong>
         </div>
 
-        <div className="sl-card-area">
-          {phase === 'draw' && (
+        {phase === 'draw' && (
+          <div className="sl-card-area">
             <button type="button" className="sl-deck" onClick={draw}>
               <Icon name="card" size={40} />
               <strong>Draw a question card</strong>
               <span>Answer it correctly to roll the die</span>
             </button>
-          )}
-          {(phase === 'ask' || phase === 'judge') && card && (
-            <div className="sl-card" key={card.id}>
-              <p className="sl-card-label">Question</p>
-              <p className="sl-card-prompt">{card.prompt}</p>
-              {phase === 'judge' && (
-                <p className="sl-card-answer"><span>Answer</span>{card.answer}</p>
-              )}
-              {phase === 'ask' ? (
-                <button type="button" className="stage-cta" onClick={() => setPhase('judge')}>
-                  <Icon name="eye" /> Show answer
-                </button>
-              ) : (
-                <div className="sl-judge">
-                  <button type="button" className="stage-cta is-good" onClick={() => judge(true)}><Icon name="check" /> Correct</button>
-                  <button type="button" className="stage-cta is-bad" onClick={() => judge(false)}><Icon name="close" /> Not quite</button>
-                </div>
-              )}
-            </div>
-          )}
-          {(phase === 'roll' || phase === 'rolling' || phase === 'moving') && (
-            <div className="sl-roll">
-              <Die value={die} rolling={phase === 'rolling'} />
-              {phase === 'roll' && (
-                <button type="button" className="stage-cta" onClick={roll}>Roll the die</button>
-              )}
-            </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {note && <p className={'sl-note is-' + note.tone} aria-live="polite">{note.text}</p>}
 
@@ -294,6 +270,45 @@ export default function SnakesLaddersStage({ content, teams, setActiveTeam }) {
           ))}
         </ol>
       </aside>
+
+      {spotlight && (
+        <div className="spotlight" role="dialog" aria-modal="true" aria-label={team.name + "'s turn"}>
+          <div className="spotlight-inner">
+            <p className="sl-spot-team" style={{ '--team': team.color }}>
+              <span className="sl-token is-static">{turn + 1}</span>
+              {team.name}
+            </p>
+            {(phase === 'ask' || phase === 'judge') && card && (
+              <div className="sl-card is-big" key={card.id}>
+                <p className="sl-card-label">Question</p>
+                <p className="sl-card-prompt">{card.prompt}</p>
+                {phase === 'judge' && (
+                  <p className="sl-card-answer"><span>Answer</span>{card.answer}</p>
+                )}
+                {phase === 'ask' ? (
+                  <button type="button" className="stage-cta" onClick={() => setPhase('judge')}>
+                    <Icon name="eye" /> Show answer
+                  </button>
+                ) : (
+                  <div className="sl-judge">
+                    <button type="button" className="stage-cta is-good" onClick={() => judge(true)}><Icon name="check" /> Correct</button>
+                    <button type="button" className="stage-cta is-bad" onClick={() => judge(false)}><Icon name="close" /> Not quite</button>
+                  </div>
+                )}
+              </div>
+            )}
+            {(phase === 'roll' || phase === 'rolling' || phase === 'rolled') && (
+              <div className="sl-roll is-big">
+                <p className="sl-roll-title">{phase === 'rolled' ? `You rolled ${die}!` : phase === 'rolling' ? 'Rolling…' : 'Correct! Roll the die'}</p>
+                <Die value={die} rolling={phase === 'rolling'} />
+                {phase === 'roll' && (
+                  <button type="button" className="stage-cta" onClick={roll}>Roll the die</button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

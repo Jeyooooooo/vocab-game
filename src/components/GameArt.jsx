@@ -56,6 +56,20 @@ export default function GameArt({ id }) {
       </div>
     )
   }
+  if (id === 'quiz-board') {
+    return (
+      <div className="art art-qb" aria-hidden="true">
+        {['Words', 'Verbs', 'Spell'].map((name) => <span key={name} className="art-qb-head">{name}</span>)}
+        {[100, 200, 300].flatMap((points, row) =>
+          [0, 1, 2].map((col) => (
+            <span key={row + '-' + col} className={row === 1 && col === 1 ? 'is-open' : ''} style={{ '--i': row * 3 + col }}>
+              {row === 1 && col === 1 ? '?' : points}
+            </span>
+          )),
+        )}
+      </div>
+    )
+  }
   if (id === 'snakes-ladders') {
     return <div className="art art-sl-wrap" aria-hidden="true"><SnakesArt /></div>
   }

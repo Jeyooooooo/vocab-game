@@ -4,6 +4,7 @@ export const MAX_QUESTIONS = 60
 
 // Ladders climb from the first square to the second; snakes slide from the head down to the tail.
 export const boards = {
+  20: { cols: 5, rows: 4, ladders: { 3: 12, 7: 15, 11: 18 }, snakes: { 9: 2, 16: 8, 19: 13 } },
   30: { cols: 6, rows: 5, ladders: { 2: 14, 7: 16, 11: 22, 19: 28 }, snakes: { 13: 4, 21: 9, 27: 17, 29: 20 } },
   50: {
     cols: 10,
