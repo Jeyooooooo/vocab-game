@@ -80,10 +80,12 @@ export default function MysteryWordStage({ content, teams, award, setActiveTeam 
   const knownSpots = new Set(revealed)
   for (const guess of guesses) guess.marks.forEach((mark, index) => mark === 'correct' && knownSpots.add(index))
   const hiddenSpots = answerLetters.map((_, index) => index).filter((index) => !knownSpots.has(index))
-  const canHint = hiddenSpots.length > 1
+  const lettersLeft = hiddenSpots.length > 1
+  // Each hint costs the team whose turn it is 1 point, so a team on 0 can't buy one.
+  // Without teams, hints are free.
+  const cantAfford = turn != null && teams[turn].score < 1
+  const canHint = lettersLeft && !cantAfford
 
-  // Each hint costs the team whose turn it is 1 point. Scores never drop below 0 (award clamps),
-  // so a team on 0 isn't pushed into negatives.
   function giveHint() {
     if (!canHint) return
     setRevealed([...revealed, hiddenSpots[Math.floor(Math.random() * hiddenSpots.length)]])
@@ -314,10 +316,12 @@ export default function MysteryWordStage({ content, teams, award, setActiveTeam 
               </div>
             )}
             <button type="button" className="stage-action" onClick={giveHint} disabled={!canHint} {...keepFocus}>
-              <Icon name="bulb" /> {!canHint ? 'No more hints' : revealed.length ? 'Show another letter' : 'Show hint'}
+              <Icon name="bulb" /> {!lettersLeft ? 'No more hints' : revealed.length ? 'Show another letter' : 'Show hint'}
             </button>
-            {canHint && turn != null && (
-              <p className="hint-cost">Costs {teams[turn].name} 1 point{teams[turn].score === 0 ? ' (they have none left to lose)' : ''}</p>
+            {lettersLeft && turn != null && (
+              <p className="hint-cost">
+                {cantAfford ? `${teams[turn].name} need at least 1 point to use a hint` : `Costs ${teams[turn].name} 1 point`}
+              </p>
             )}
             <button
               type="button"

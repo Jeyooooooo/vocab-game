@@ -141,7 +141,7 @@ export default function PictureLinkEditor({ content, setContent }) {
                   </span>
                 </label>
                 <label className="field">
-                  <span>Hint <em>optional</em></span>
+                  <span>Note <em>optional · shown with the answer</em></span>
                   <input
                     value={puzzle.hint}
                     placeholder="e.g. The opposite of hot"

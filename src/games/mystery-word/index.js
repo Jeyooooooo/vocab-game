@@ -15,7 +15,7 @@ export default {
   howToPlay: [
     'Teams take turns calling out a guess. Type it in, then press “Submit answer”.',
     'Green = right letter in the right spot. Orange = in the word but somewhere else. Grey = not in the word.',
-    'Read the definition at the top for a clue. Stuck? A hint shows one letter in its right spot, but costs the team 1 point.',
+    'Read the definition at the top for a clue. Stuck? A hint shows one letter in its right spot, but costs the team 1 point (teams on 0 can’t use one).',
     'Solve it in fewer guesses for more points.',
   ],
   // Shown to students in the "How to play" pop-up. `teams` limits a rule to team / no-team games.
@@ -28,7 +28,7 @@ export default {
       tiles: [['A', 'correct', 'Right spot'], ['B', 'present', 'Wrong spot'], ['C', 'absent', 'Not in the word']],
     },
     { icon: 'users', text: 'Teams take turns guessing. Get it in fewer tries to win more points!', teams: true },
-    { icon: 'bulb', text: 'Stuck? A hint shows you one letter, but it costs your team 1 point.', teams: true },
+    { icon: 'bulb', text: 'Stuck? A hint shows you one letter. It costs your team 1 point, so you need at least 1 point to use it.', teams: true },
     { icon: 'bulb', text: 'Stuck? Ask for a hint to see one letter.', teams: false },
   ],
   editorTitle: 'Choose your mystery words',

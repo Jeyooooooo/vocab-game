@@ -34,8 +34,7 @@ export default function PictureLinkStage({ content, teams, award }) {
   const [round, setRound] = useState(0)
   const [board, setBoard] = useState(() => buildBoard(cleanWord(puzzles[0].answer)))
   const [status, setStatus] = useState('playing')
-  const [hintsUsed, setHintsUsed] = useState(0)
-  const [showHint, setShowHint] = useState(false)
+  const [askingHint, setAskingHint] = useState(false)
   const [wrong, setWrong] = useState(0)
   const [burst, setBurst] = useState(0)
   const [awarded, setAwarded] = useState(null)
@@ -45,7 +44,11 @@ export default function PictureLinkStage({ content, teams, award }) {
   const answer = cleanWord(puzzle.answer)
   const answerLetters = Array.from(answer)
   const { slots, bank } = board
-  const points = Math.max(1, 3 - hintsUsed)
+  // Same rule as Mystery Word: a revealed letter costs the team that asked 1 point, and a team
+  // on 0 can't ask. The puzzle itself stays worth 3. Without teams, letters are free.
+  const points = 3
+  const hasTeams = teams.length > 0
+  const anyCanPay = teams.some((team) => team.score >= 1)
   const full = slots.every(Boolean)
 
   function commit(next) {
@@ -85,7 +88,7 @@ export default function PictureLinkStage({ content, teams, award }) {
     })
   }
 
-  function revealLetter() {
+  function revealLetter(payer = null) {
     if (status !== 'playing') return
     const cleared = clearLoose(board)
     const open = cleared.slots.flatMap((slot, i) => (slot ? [] : [i]))
@@ -93,7 +96,8 @@ export default function PictureLinkStage({ content, teams, award }) {
     const index = open[Math.floor(Math.random() * open.length)]
     const tile = cleared.bank.find((t) => !t.used && t.letter === answerLetters[index])
     if (!tile) return
-    setHintsUsed((count) => count + 1)
+    if (payer != null) award(payer, -1)
+    setAskingHint(false)
     sfx.pop()
     commit({
       slots: cleared.slots.map((slot, i) => (i === index ? { tileId: tile.id, letter: tile.letter, locked: true } : slot)),
@@ -111,8 +115,7 @@ export default function PictureLinkStage({ content, teams, award }) {
     setRound(index)
     setBoard(buildBoard(cleanWord(puzzles[index].answer)))
     setStatus('playing')
-    setHintsUsed(0)
-    setShowHint(false)
+    setAskingHint(false)
     setWrong(0)
     setAwarded(null)
   }
@@ -195,17 +198,44 @@ export default function PictureLinkStage({ content, teams, award }) {
                 </button>
               ))}
             </div>
-            {showHint && puzzle.hint && <div className="hint-card"><Icon name="bulb" /><p>{puzzle.hint}</p></div>}
             <div className="stage-actions">
-              {puzzle.hint && !showHint && (
-                <button type="button" className="stage-action" onClick={() => setShowHint(true)} {...keepFocus}><Icon name="bulb" /> Hint</button>
-              )}
-              <button type="button" className="stage-action" onClick={revealLetter} {...keepFocus}><Icon name="wand" /> Reveal a letter</button>
+              <button
+                type="button"
+                className={'stage-action' + (askingHint ? ' is-on' : '')}
+                disabled={hasTeams && !anyCanPay}
+                onClick={() => (hasTeams ? setAskingHint(!askingHint) : revealLetter())}
+                {...keepFocus}
+              >
+                <Icon name="wand" /> Reveal a letter
+              </button>
               <button type="button" className="stage-action is-subtle" onClick={() => setBoard(clearLoose(board))} {...keepFocus}><Icon name="refresh" /> Clear</button>
               <button type="button" className="stage-action is-subtle" onClick={revealAnswer} {...keepFocus}><Icon name="eye" /> Show answer</button>
             </div>
-            {teams.length > 0 && (
-              <p className="pl-points">Worth <strong>{points}</strong> {points === 1 ? 'point' : 'points'}. Each revealed letter costs 1.</p>
+            {askingHint && (
+              <div className="team-picker pl-hint-picker">
+                <p>Which team wants a letter? <strong>−1 point</strong></p>
+                <div className="team-picker-buttons">
+                  {teams.map((team, index) => (
+                    <button
+                      key={index}
+                      type="button"
+                      style={{ '--team': team.color }}
+                      disabled={team.score < 1}
+                      title={team.score < 1 ? team.name + ' need at least 1 point' : undefined}
+                      onClick={() => revealLetter(index)}
+                      {...keepFocus}
+                    >
+                      {team.name}{team.score < 1 && ' (0 points)'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {hasTeams && (
+              <p className="pl-points">
+                Worth <strong>{points}</strong> points.{' '}
+                {anyCanPay ? 'A revealed letter costs the team that asks 1 point.' : 'A team needs at least 1 point to reveal a letter.'}
+              </p>
             )}
           </>
         ) : (

@@ -150,6 +150,14 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
   const keyOf = (cell) => cellKey(cell.row, cell.col)
   const filled = cells.filter((cell) => letters[keyOf(cell)]).length
 
+  // Squares of any word already filled in correctly are locked, so a crossing word can't be
+  // "answered" by changing letters of a word that's already right. Typing still moves through them.
+  const lockedKeys = new Set()
+  for (const word of puzzle.words) {
+    if (word.cells.every((cell) => letters[keyOf(cell)] === cell.letter)) word.cells.forEach((cell) => lockedKeys.add(keyOf(cell)))
+  }
+  const isLocked = (cell) => solved || marks[keyOf(cell)] === 'revealed' || lockedKeys.has(keyOf(cell))
+
   function activate(word) {
     activeRef.current = word
     setActiveWord(word)
@@ -213,7 +221,7 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
 
   function handleKeyDown(event, cell) {
     const key = keyOf(cell)
-    const locked = marks[key] === 'revealed' || solved
+    const locked = isLocked(cell)
     if (event.ctrlKey || event.metaKey || event.altKey) return
     if (Array.from(event.key).length === 1 && /\p{L}/u.test(event.key)) {
       event.preventDefault()
@@ -227,7 +235,7 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
       if (letters[key] && !locked) writeLetter(cell, '')
       else {
         const previous = moveInWord(cell, -1)
-        if (previous && marks[keyOf(previous)] !== 'revealed' && !solved) writeLetter(previous, '')
+        if (previous && !isLocked(previous)) writeLetter(previous, '')
       }
     } else if (arrows[event.key]) {
       event.preventDefault()
@@ -243,7 +251,10 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
 
   // Fallback for touch keyboards and IME input, which don't send letter keydowns.
   function handleChange(event, cell) {
-    if (marks[keyOf(cell)] === 'revealed' || solved) return
+    if (isLocked(cell)) {
+      if (event.target.value) moveInWord(cell, 1)
+      return
+    }
     const typed = Array.from(event.target.value.normalize('NFC').toUpperCase()).filter((ch) => /\p{L}/u.test(ch))
     const letter = typed.at(-1) ?? ''
     writeLetter(cell, letter)
@@ -425,7 +436,7 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
               return (
                 <div
                   key={key}
-                  className={'cw-cell' + (activeWord?.cells.includes(cell) ? ' is-active' : '') + (mark ? ' is-' + mark : '') + (solved && !gaveUp ? ' is-solved' : '')}
+                  className={'cw-cell' + (activeWord?.cells.includes(cell) ? ' is-active' : '') + (mark ? ' is-' + mark : '') + (solved && !gaveUp ? ' is-solved' : '') + (!solved && lockedKeys.has(key) && mark !== 'revealed' ? ' is-locked' : '')}
                   style={{ gridRow: cell.row + 1, gridColumn: cell.col + 1, '--d': (cell.row + cell.col) * 0.03 + 's' }}
                 >
                   {cell.number && <span className="cw-num" aria-hidden="true">{cell.number}</span>}

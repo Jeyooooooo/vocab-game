@@ -15,13 +15,13 @@ export default {
   howToPlay: [
     'Look at the four pictures together. What one word connects them?',
     'Students raise hands to answer. Tap the letter tiles (or type) to spell their guess.',
-    'Stuck? Reveal a hint or a letter. Each revealed letter makes the puzzle worth one point less.',
+    'Stuck? Reveal a letter. With teams, it costs the team that asks 1 point, and teams on 0 can’t ask.',
   ],
   // Shown to students in the "How to play" pop-up. `teams` limits a rule to team / no-team games.
   rules: [
     { icon: 'eye', text: 'Look at the 4 pictures. They all go with one word.' },
     { icon: 'pencil', text: 'Raise your hand, say the word, and spell it with the letter tiles.' },
-    { icon: 'trophy', text: 'A right answer wins 3 points. Each hint letter takes away 1 point.', teams: true },
+    { icon: 'trophy', text: 'A right answer wins 3 points. A letter hint costs your team 1 point, so you need at least 1 point to use one.', teams: true },
     { icon: 'bulb', text: 'Stuck? Your teacher can show you a letter.', teams: false },
   ],
   editorTitle: 'Build your picture puzzles',

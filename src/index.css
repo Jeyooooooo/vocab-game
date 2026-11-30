@@ -899,7 +899,9 @@ input, select, textarea { font: inherit; color: inherit; }
 .stage-game { font-size: 12px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; color: color-mix(in srgb, var(--accent) 55%, white); }
 .stage-title strong { font-family: var(--font-display); font-size: clamp(18px, 2vw, 26px); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stage-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.stage-main { flex: 1; display: flex; min-height: 0; padding: 6px clamp(12px, 2.5vw, 36px) 18px; }
+/* Never shrink below the game's own height: in full screen the stage has a fixed height, and shrinking
+   let the board/keyboard spill under the scoreboard. Too-short screens now scroll instead. */
+.stage-main { flex: 1 0 auto; display: flex; padding: 6px clamp(12px, 2.5vw, 36px) 18px; }
 .stage-main > * { flex: 1; min-width: 0; }
 .stage-foot { padding: 4px clamp(12px, 2vw, 28px) 16px; }
 
@@ -1153,7 +1155,9 @@ input, select, textarea { font: inherit; color: inherit; }
   font-weight: 900;
   font-size: 16px;
 }
-.team-picker-buttons button:hover { background: var(--team); color: #15123a; }
+.team-picker-buttons button:hover:not(:disabled) { background: var(--team); color: #15123a; }
+.team-picker-buttons button:disabled { opacity: 0.35; cursor: not-allowed; }
+.pl-hint-picker { margin-top: 4px; animation: pop-in 0.2s ease-out; }
 
 .legend { display: grid; gap: 8px; margin-top: auto; padding-top: 6px; color: rgba(255, 255, 255, 0.75); font-weight: 700; font-size: 14px; }
 .legend li { display: flex; align-items: center; gap: 10px; }
@@ -1210,9 +1214,19 @@ input, select, textarea { font: inherit; color: inherit; }
 .mw-definition-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sun); }
 .mw-definition p { font-family: var(--font-display); font-size: clamp(20px, 2.2vw, 30px); font-weight: 700; line-height: 1.25; }
 /* Leave room for the definition so the board still fits on one screen. */
-.mw.has-definition .mw-board { --tile: clamp(34px, min(calc((100dvh - 560px) / var(--rows) - 8px), calc((100vw - 480px) / var(--len) - 8px)), 82px); }
+.mw.has-definition .mw-board { --tile: clamp(30px, min(calc((100dvh - 650px) / var(--rows) - 8px), calc((100vw - 480px) / var(--len) - 8px)), 82px); }
+/* Short screens (small laptops in full screen): tighten Mystery Word's spacing so it fits without scrolling. */
+@media (max-height: 800px) {
+  .mw-play { gap: 8px; }
+  .mw-definition { padding: 8px 18px 10px; }
+  .mw-definition p { font-size: clamp(18px, 1.8vw, 22px); }
+  .mw-toast-slot { min-height: 30px; }
+  .mw .side-panel { gap: 10px; }
+  .stage-main { padding-bottom: 8px; }
+  .stage-foot { padding-bottom: 10px; }
+}
 .mw-board {
-  --tile: clamp(34px, min(calc((100dvh - 470px) / var(--rows) - 8px), calc((100vw - 480px) / var(--len) - 8px)), 82px);
+  --tile: clamp(30px, min(calc((100dvh - 540px) / var(--rows) - 8px), calc((100vw - 480px) / var(--len) - 8px)), 82px);
   display: grid;
   gap: 8px;
 }
@@ -1222,7 +1236,7 @@ input, select, textarea { font: inherit; color: inherit; }
   place-items: center;
   width: var(--tile, 60px);
   height: var(--tile, 60px);
-  border-radius: 14px;
+  border-radius: calc(var(--tile, 60px) * 0.23);
   border: 3px solid rgba(255, 255, 255, 0.16);
   font-family: var(--font-display);
   font-size: calc(var(--tile, 60px) * 0.55);
@@ -1289,7 +1303,7 @@ input, select, textarea { font: inherit; color: inherit; }
   place-items: center;
   flex: 1;
   max-width: 64px;
-  height: clamp(44px, 6.3vh, 62px);
+  height: clamp(38px, 6.3vh, 62px);
   border: 0;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.16);
@@ -1608,6 +1622,9 @@ input, select, textarea { font: inherit; color: inherit; }
 .cw-cell.is-active { background: #ffe9a8; }
 .cw-cell:focus-within { background: var(--sun); box-shadow: 0 0 0 3px #fff; z-index: 1; }
 .cw-cell.is-right { background: #c8f5e2; }
+/* Part of a word already solved: locked, shown with green letters (and a green tint unless highlighted). */
+.cw-cell.is-locked input { color: #0a7a58; cursor: default; }
+.cw-cell.is-locked:not(.is-active):not(:focus-within) { background: #d6f6e8; }
 .cw-cell.is-wrong { background: #ffd0d5; }
 .cw-cell.is-wrong input { color: #c0263a; }
 .cw-cell.is-revealed input { color: var(--accent-ink); }
