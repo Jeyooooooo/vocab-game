@@ -27,7 +27,7 @@ export default {
     { icon: 'sparkle', text: 'The game ends when every box is used.' },
   ],
   editorTitle: 'Build your quiz board',
-  editorHelp: 'Add categories and write questions for each one, from easiest (100) to hardest.',
+  editorHelp: 'Add categories and write questions for each one, from easiest to hardest. Each question starts at 100, 200, 300… points, and you can change any of them.',
   sampleTitle: 'Vocabulary review',
   defaultContent,
   sampleContent,

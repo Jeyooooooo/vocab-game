@@ -17,6 +17,9 @@ export default function QuizBoardStage({ content, teams, award, setActiveTeam })
   const total = categories.length * rows
   const finished = Object.keys(used).length >= total
   const hasTeams = teams.length > 0
+  // Each question can have its own points (set in the editor).
+  const tilePoints = (column, row) => pointsFor(categories[column].questions[row], row)
+  const openPoints = open ? tilePoints(open.column, open.row) : 0
 
   useEffect(() => {
     setActiveTeam(hasTeams && !finished ? turn : null)
@@ -30,7 +33,7 @@ export default function QuizBoardStage({ content, teams, award, setActiveTeam })
   }
 
   function close(winner) {
-    const points = pointsFor(open.row)
+    const points = openPoints
     if (winner != null) {
       award(winner, points)
       sfx.good()
@@ -94,11 +97,11 @@ export default function QuizBoardStage({ content, teams, award, setActiveTeam })
                   onClick={() => pick(column, row)}
                   aria-label={
                     done
-                      ? `${category.name} ${pointsFor(row)}: ${winner != null ? 'won by ' + teams[winner].name : 'done'}`
-                      : `${category.name} for ${pointsFor(row)}`
+                      ? `${category.name} ${pointsFor(category.questions[row], row)}: ${winner != null ? 'won by ' + teams[winner].name : 'done'}`
+                      : `${category.name} for ${pointsFor(category.questions[row], row)}`
                   }
                 >
-                  {done ? (winner != null ? <span className="qb-winner">{teams[winner].name}</span> : '') : pointsFor(row)}
+                  {done ? (winner != null ? <span className="qb-winner">{teams[winner].name}</span> : '') : pointsFor(category.questions[row], row)}
                 </button>
               )
             })}
@@ -107,12 +110,12 @@ export default function QuizBoardStage({ content, teams, award, setActiveTeam })
       </div>
 
       {open && (
-        <div className="spotlight" role="dialog" aria-modal="true" aria-label={categories[open.column].name + ' for ' + pointsFor(open.row)}>
+        <div className="spotlight" role="dialog" aria-modal="true" aria-label={categories[open.column].name + ' for ' + openPoints}>
           <div className="spotlight-inner">
             <div className="qb-card" key={keyOf(open.column, open.row)}>
               <div className="qb-card-head">
                 <span className="qb-card-category">{categories[open.column].name}</span>
-                <span className="qb-card-points">{pointsFor(open.row)}</span>
+                <span className="qb-card-points">{openPoints}</span>
               </div>
               <p className="qb-card-prompt">{question.prompt}</p>
               {showAnswer && (
@@ -128,7 +131,7 @@ export default function QuizBoardStage({ content, teams, award, setActiveTeam })
                   <div className="qb-award-buttons">
                     {teams.map((team, index) => (
                       <button key={index} type="button" style={{ '--team': team.color }} onClick={() => close(index)}>
-                        {team.name} <strong>+{pointsFor(open.row)}</strong>
+                        {team.name} <strong>+{openPoints}</strong>
                       </button>
                     ))}
                   </div>

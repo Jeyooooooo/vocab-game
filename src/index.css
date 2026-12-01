@@ -1198,35 +1198,38 @@ input, select, textarea { font: inherit; color: inherit; }
    ============================================================ */
 .mw { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 340px); gap: clamp(16px, 3vw, 40px); align-items: start; }
 .mw-play { display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 1.8vh, 20px); }
-.mw-toast-slot { min-height: 40px; display: grid; place-items: center; }
+/* Takes no space: short messages float over the top of the board for a moment, so the boxes get the room. */
+.mw-toast-slot { position: relative; z-index: 5; height: 0; display: grid; place-items: center; overflow: visible; }
+.mw-toast-slot .stage-toast { translate: 0 -50%; box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.5); }
 .mw-definition {
   display: grid;
   justify-items: center;
-  gap: 4px;
+  gap: 2px;
   width: min(100%, 760px);
-  padding: 12px 22px 14px;
+  padding: 8px 20px 10px;
   border-radius: 20px;
   background: rgba(255, 194, 61, 0.14);
   border: 2px solid rgba(255, 194, 61, 0.5);
   text-align: center;
   animation: pop-in 0.3s ease-out;
 }
-.mw-definition-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sun); }
-.mw-definition p { font-family: var(--font-display); font-size: clamp(20px, 2.2vw, 30px); font-weight: 700; line-height: 1.25; }
+.mw-definition-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sun); }
+.mw-definition p { font-family: var(--font-display); font-size: clamp(18px, 1.7vw, 26px); font-weight: 700; line-height: 1.2; }
 /* Leave room for the definition so the board still fits on one screen. */
-.mw.has-definition .mw-board { --tile: clamp(30px, min(calc((100dvh - 650px) / var(--rows) - 8px), calc((100vw - 480px) / var(--len) - 8px)), 82px); }
+.mw.has-definition .mw-board { --tile: clamp(30px, min(calc((100dvh - 500px) / var(--rows) - 8px), calc((100vw - 480px) / var(--len) - 8px)), 78px); }
 /* Short screens (small laptops in full screen): tighten Mystery Word's spacing so it fits without scrolling. */
 @media (max-height: 800px) {
   .mw-play { gap: 8px; }
-  .mw-definition { padding: 8px 18px 10px; }
-  .mw-definition p { font-size: clamp(18px, 1.8vw, 22px); }
-  .mw-toast-slot { min-height: 30px; }
+  .mw-definition { padding: 6px 18px 8px; }
+  .mw-definition p { font-size: clamp(17px, 1.6vw, 21px); }
   .mw .side-panel { gap: 10px; }
   .stage-main { padding-bottom: 8px; }
   .stage-foot { padding-bottom: 10px; }
+  .mw .mw-board { --tile: clamp(30px, min(calc((100dvh - 350px) / var(--rows) - 8px), calc((100vw - 480px) / var(--len) - 8px)), 78px); }
+  .mw.has-definition .mw-board { --tile: clamp(30px, min(calc((100dvh - 420px) / var(--rows) - 8px), calc((100vw - 480px) / var(--len) - 8px)), 78px); }
 }
 .mw-board {
-  --tile: clamp(30px, min(calc((100dvh - 540px) / var(--rows) - 8px), calc((100vw - 480px) / var(--len) - 8px)), 82px);
+  --tile: clamp(30px, min(calc((100dvh - 410px) / var(--rows) - 8px), calc((100vw - 480px) / var(--len) - 8px)), 78px);
   display: grid;
   gap: 8px;
 }
@@ -1899,7 +1902,13 @@ body:has(.editor-bar) .toaster { bottom: calc(var(--editor-bar-h, 72px) + 12px);
 .qb-category-name { flex: 1; }
 .qb-category-name input { font-family: var(--font-display); font-weight: 700; font-size: 19px; }
 .qb-questions { display: grid; gap: 10px; }
-.qb-question-row { display: grid; grid-template-columns: 56px minmax(0, 2fr) minmax(0, 1fr); align-items: end; gap: 10px; }
+.qb-question-row { display: grid; grid-template-columns: 92px minmax(0, 2fr) minmax(0, 1fr); align-items: end; gap: 10px; }
+/* Points box: looks like the board's point badge, but editable. */
+.qb-points-field input {
+  text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 18px;
+  color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 12%, white);
+  border-color: color-mix(in srgb, var(--accent) 45%, white);
+}
 .qb-points-chip { display: grid; place-items: center; height: 44px; margin-bottom: 2px; border-radius: 12px; background: var(--accent); color: #fff; font-family: var(--font-display); font-weight: 800; font-size: 17px; }
 
 /* Quiz Board card art */
@@ -1911,7 +1920,7 @@ body:has(.editor-bar) .toaster { bottom: calc(var(--editor-bar-h, 72px) + 12px);
 
 @media (max-width: 720px) {
   .qb-board { min-height: 0; overflow-x: auto; grid-template-columns: repeat(var(--cols), minmax(110px, 1fr)); }
-  .qb-question-row { grid-template-columns: 56px minmax(0, 1fr); }
+  .qb-question-row { grid-template-columns: 92px minmax(0, 1fr); }
   .qb-question-row .field:last-child { grid-column: 2; }
 }
 
@@ -1926,7 +1935,7 @@ body:has(.editor-bar) .toaster { bottom: calc(var(--editor-bar-h, 72px) + 12px);
    ============================================================ */
 @media (max-width: 1000px) {
   .mw, .pl, .sl, .cw { grid-template-columns: minmax(0, 1fr); }
-  .mw-board, .mw.has-definition .mw-board { --tile: clamp(32px, calc((100vw - 60px) / var(--len) - 8px), 72px); }
+  .mw-board, .mw .mw-board, .mw.has-definition .mw-board { --tile: clamp(32px, calc((100vw - 60px) / var(--len) - 8px), 72px); }
   .pl-pictures { width: min(100%, 520px); margin-inline: auto; }
   .pl-slots { --slot: clamp(34px, calc((100vw - 60px) / var(--len) - 8px), 70px); }
   .sl-board { width: 100%; }

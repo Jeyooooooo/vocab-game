@@ -1,6 +1,6 @@
 import Icon from '../../components/Icon.jsx'
 import { listOps } from '../../lib/utils.js'
-import { MAX_CATEGORIES, MIN_CATEGORIES, blankCategory, pointsFor, rowOptions } from './data.js'
+import { MAX_CATEGORIES, MAX_POINTS, MIN_CATEGORIES, blankCategory, pointsFor, rowOptions } from './data.js'
 
 const rowDetails = { 3: 'Quick review', 4: 'Standard', 5: 'Full game' }
 
@@ -33,7 +33,7 @@ export default function QuizBoardEditor({ content, setContent }) {
                 onChange={() => setContent((current) => ({ ...current, rows }))}
               />
               <strong>{rowDetails[rows]}</strong>
-              <span>{rows} questions per category · 100–{pointsFor(rows - 1)}</span>
+              <span>{rows} questions per category</span>
             </label>
           ))}
         </div>
@@ -45,7 +45,8 @@ export default function QuizBoardEditor({ content, setContent }) {
           <span className="count-pill">{categories.items.length} / {MAX_CATEGORIES}</span>
         </div>
         <p className="panel-help">
-          Each category is a column on the board. Make the 100 question the easiest and the top one the hardest.
+          Each category is a column on the board. Put the easiest question first. Points start at 100, 200, 300…, and you can
+          change any of them.
         </p>
         <ol className="item-list">
           {categories.items.map((category, index) => (
@@ -74,7 +75,18 @@ export default function QuizBoardEditor({ content, setContent }) {
               <div className="qb-questions">
                 {category.questions.slice(0, content.rows).map((question, row) => (
                   <div key={row} className="qb-question-row">
-                    <span className="qb-points-chip">{pointsFor(row)}</span>
+                    <label className="field qb-points-field">
+                      <span>Points</span>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min="1"
+                        max={MAX_POINTS}
+                        value={Number.isNaN(pointsFor(question, row)) ? '' : pointsFor(question, row)}
+                        aria-label={`Points for question ${row + 1}`}
+                        onChange={(event) => updateQuestion(category.id, row, { points: event.target.valueAsNumber })}
+                      />
+                    </label>
                     <label className="field">
                       <span>Question</span>
                       <input

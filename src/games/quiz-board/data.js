@@ -6,9 +6,13 @@ export const MAX_CATEGORIES = 6
 export const MAX_ROWS = 5
 export const rowOptions = [3, 4, 5]
 
-export const pointsFor = (row) => (row + 1) * 100
+export const MAX_POINTS = 1000
+// The classic board value for a row: 100, 200, 300…
+export const defaultPoints = (row) => (row + 1) * 100
+// Teachers can set each question's own points. Boards saved before that keep the classic values.
+export const pointsFor = (question, row) => (Number.isFinite(question?.points) ? question.points : defaultPoints(row))
 
-const blankQuestions = () => Array.from({ length: MAX_ROWS }, () => ({ prompt: '', answer: '' }))
+const blankQuestions = () => Array.from({ length: MAX_ROWS }, (_, row) => ({ prompt: '', answer: '', points: defaultPoints(row) }))
 export const blankCategory = () => ({ name: '', questions: blankQuestions() })
 
 export function defaultContent() {
@@ -43,7 +47,7 @@ export function sampleContent() {
     categories: categories.map(([name, questions]) => ({
       id: newId(),
       name,
-      questions: blankQuestions().map((blank, row) => (questions[row] ? { prompt: questions[row][0], answer: questions[row][1] } : blank)),
+      questions: blankQuestions().map((blank, row) => (questions[row] ? { ...blank, prompt: questions[row][0], answer: questions[row][1] } : blank)),
     })),
   }
 }
@@ -57,8 +61,10 @@ export function validate(content) {
     if (!category.name.trim()) return `Give category ${index + 1} a name.`
     for (let row = 0; row < rows; row++) {
       const question = category.questions[row]
-      const label = `the ${pointsFor(row)} question in “${category.name.trim()}”`
+      const label = `question ${row + 1} in “${category.name.trim()}”`
       if (!question?.prompt.trim()) return `Write ${label}.`
+      const points = pointsFor(question, row)
+      if (!Number.isInteger(points) || points < 1 || points > MAX_POINTS) return `Points for ${label} must be a whole number from 1 to ${MAX_POINTS}.`
       if (!question.answer.trim()) return `Add the answer for ${label} so you can check it in class.`
     }
   }
