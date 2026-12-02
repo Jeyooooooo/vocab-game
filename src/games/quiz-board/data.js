@@ -10,7 +10,7 @@ export const MAX_POINTS = 1000
 // The classic board value for a row: 100, 200, 300…
 export const defaultPoints = (row) => (row + 1) * 100
 // Teachers can set each question's own points. Boards saved before that keep the classic values.
-export const pointsFor = (question, row) => (Number.isFinite(question?.points) ? question.points : defaultPoints(row))
+export const pointsFor = (question, row) => question?.points ?? defaultPoints(row)
 
 const blankQuestions = () => Array.from({ length: MAX_ROWS }, (_, row) => ({ prompt: '', answer: '', points: defaultPoints(row) }))
 export const blankCategory = () => ({ name: '', questions: blankQuestions() })
