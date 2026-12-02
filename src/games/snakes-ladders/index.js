@@ -17,6 +17,7 @@ export default {
     'On their turn, a team draws a question card and answers it out loud.',
     'Reveal the answer. If they got it right, they roll the die and move.',
     'Ladders take you up and snakes send you down. The first team to the last square wins!',
+    'The snakes and ladders are in new places every game.',
   ],
   // Shown to students in the "How to play" pop-up.
   rules: [

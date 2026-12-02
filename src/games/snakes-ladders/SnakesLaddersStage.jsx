@@ -3,7 +3,7 @@ import FinalScreen from '../../components/FinalScreen.jsx'
 import Icon from '../../components/Icon.jsx'
 import { sfx } from '../../lib/sound.js'
 import { shuffle } from '../../lib/utils.js'
-import { boards, squarePosition } from './data.js'
+import { randomBoard, snakeBends, squarePosition } from './board.js'
 
 const snakeColors = ['#ff5f6d', '#b57bff', '#ff9f43', '#ff5fb7', '#2fd08f', '#3aa8ff']
 const tokenOffsets = [[-0.2, -0.18], [0.2, -0.18], [-0.2, 0.2], [0.2, 0.2]]
@@ -36,14 +36,7 @@ function Ladder({ from, to }) {
 }
 
 function Snake({ from, to, color }) {
-  const dx = to.x - from.x
-  const dy = to.y - from.y
-  const length = Math.hypot(dx, dy)
-  const px = -dy / length
-  const py = dx / length
-  const wiggle = Math.min(70, length * 0.28)
-  const c1 = { x: from.x + dx * 0.3 + px * wiggle, y: from.y + dy * 0.3 + py * wiggle }
-  const c2 = { x: from.x + dx * 0.7 - px * wiggle, y: from.y + dy * 0.7 - py * wiggle }
+  const [c1, c2] = snakeBends(from, to)
   const d = `M${from.x} ${from.y} C${c1.x} ${c1.y} ${c2.x} ${c2.y} ${to.x} ${to.y}`
   return (
     <g className="sl-snake">
@@ -68,7 +61,8 @@ function Die({ value, rolling }) {
 }
 
 export default function SnakesLaddersStage({ content, teams, setActiveTeam }) {
-  const board = boards[content.boardSize] ?? boards[30]
+  // New snakes and ladders every game, including "Play again".
+  const [board, setBoard] = useState(() => randomBoard(content.boardSize))
   const size = board.cols * board.rows
   const { questions } = content
   const freshDeck = () => shuffle(questions.map((_, index) => index))
@@ -173,6 +167,7 @@ export default function SnakesLaddersStage({ content, teams, setActiveTeam }) {
   function restart() {
     timers.current.forEach(clearTimeout)
     timers.current = []
+    setBoard(randomBoard(content.boardSize))
     setPositions(teams.map(() => 0))
     setTurn(0)
     setPhase('draw')
