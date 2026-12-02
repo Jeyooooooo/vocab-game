@@ -5,7 +5,7 @@ import SiteHeader from '../components/SiteHeader.jsx'
 import { accentStyle, gameById } from '../games/registry.js'
 import { navigate, useLeaveGuard } from '../lib/router.js'
 import { getActivity, requestPersistentStorage, saveActivity } from '../lib/storage.js'
-import { dismissToast, toast } from '../lib/toast.js'
+import { askToast, dismissToast, toast } from '../lib/toast.js'
 import NotFound from './NotFound.jsx'
 
 export default function EditorPage({ gameId, activityId }) {
@@ -56,11 +56,15 @@ export default function EditorPage({ gameId, activityId }) {
   }
 
   function fillExample() {
-    if (edited && !window.confirm("Replace what you've typed with the example?")) return
     setContent(game.sampleContent())
     setEdited(false)
-    if (!title.trim()) setTitle(game.sampleTitle)
+    setTitle((current) => (current.trim() ? current : game.sampleTitle))
     clearError()
+  }
+
+  function offerExample() {
+    if (!edited) fillExample()
+    else askToast("Replace what you've typed with the example?", { yes: 'Replace', no: 'Keep mine', onYes: fillExample })
   }
 
   return (
@@ -93,7 +97,7 @@ export default function EditorPage({ gameId, activityId }) {
             />
           </label>
           {!existing && (
-            <button type="button" className="example-link" onClick={fillExample}>
+            <button type="button" className="example-link" onClick={offerExample}>
               <Icon name="sparkle" size={16} /> Not sure where to start? Fill in an example
             </button>
           )}

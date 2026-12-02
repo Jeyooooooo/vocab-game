@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { dismissToast, getToasts, subscribeToasts } from '../lib/toast.js'
 import Icon from './Icon.jsx'
 
-const icons = { success: 'check', error: 'alert', info: 'sparkle' }
+const icons = { success: 'check', error: 'alert', info: 'sparkle', question: 'alert' }
+
+function subscribeFullscreen(listener) {
+  document.addEventListener('fullscreenchange', listener)
+  return () => document.removeEventListener('fullscreenchange', listener)
+}
 
 function Toast({ item }) {
   const [paused, setPaused] = useState(false)
@@ -22,7 +28,7 @@ function Toast({ item }) {
   return (
     <div
       className={'toast is-' + item.tone}
-      role={item.tone === 'error' ? 'alert' : 'status'}
+      role={item.tone === 'error' || item.tone === 'question' ? 'alert' : 'status'}
       style={{ '--duration': item.duration + 'ms' }}
       data-paused={paused || undefined}
       onPointerEnter={() => setPaused(true)}
@@ -44,9 +50,13 @@ function Toast({ item }) {
           {item.action.label}
         </button>
       )}
-      <button type="button" className="toast-close" aria-label="Dismiss" onClick={() => dismissToast(item.id)}>
-        <Icon name="close" size={16} />
-      </button>
+      {item.cancel ? (
+        <button type="button" className="toast-cancel" onClick={() => dismissToast(item.id)}>{item.cancel}</button>
+      ) : (
+        <button type="button" className="toast-close" aria-label="Dismiss" onClick={() => dismissToast(item.id)}>
+          <Icon name="close" size={16} />
+        </button>
+      )}
       <span className="toast-timer" aria-hidden="true" />
     </div>
   )
@@ -54,9 +64,12 @@ function Toast({ item }) {
 
 export default function Toaster() {
   const toasts = useSyncExternalStore(subscribeToasts, getToasts)
-  return (
+  // In full screen the browser shows only the full-screen element, so the toasts have to move inside it.
+  const fullscreen = useSyncExternalStore(subscribeFullscreen, () => document.fullscreenElement)
+  const toaster = (
     <div className="toaster" aria-label="Notifications">
       {toasts.map((item) => <Toast key={item.id} item={item} />)}
     </div>
   )
+  return fullscreen ? createPortal(toaster, fullscreen) : toaster
 }

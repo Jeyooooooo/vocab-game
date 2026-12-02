@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { askToast, dismissQuestion } from './toast.js'
 
 // Hash routing (#/play/abc) works on any static host and survives page refreshes
 // without server rewrite rules.
@@ -14,11 +15,18 @@ export function isLeaveGuarded() {
   return leaveQuestion != null && leaveFreely === 0
 }
 
-function mayLeave() {
+// True if leaving is fine. Otherwise asks in a toast, and `leave` runs if the answer is yes.
+function mayLeave(leave) {
   if (!isLeaveGuarded()) return true
-  if (!window.confirm(leaveQuestion)) return false
-  leaveQuestion = null
-  return true
+  askToast(leaveQuestion, {
+    yes: 'Leave',
+    no: 'Stay',
+    onYes: () => {
+      leaveQuestion = null
+      leave()
+    },
+  })
+  return false
 }
 
 // Pass a question to ask before leaving this page, or null when leaving is fine.
@@ -55,14 +63,17 @@ export function useRoute() {
     function onClick(event) {
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
       const link = event.target.closest?.('a[href^="#"]')
-      if (link && link.hash !== window.location.hash && !mayLeave()) event.preventDefault()
+      if (!link || link.hash === window.location.hash) return
+      if (!mayLeave(() => navigate(link.hash))) event.preventDefault()
     }
-    // The Back button has already changed the address by now, so staying means putting it back.
+    // The Back button has already changed the address by now. Put this page's address back while asking;
+    // the page being left for is then one step back again.
     function onChange(event) {
-      if (!mayLeave()) {
+      if (!mayLeave(() => window.history.back())) {
         window.history.pushState(null, '', event.oldURL)
         return
       }
+      dismissQuestion()
       setPath(currentPath())
       window.scrollTo(0, 0)
     }

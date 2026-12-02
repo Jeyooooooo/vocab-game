@@ -4,6 +4,7 @@ import FinalScreen from '../../components/FinalScreen.jsx'
 import Icon from '../../components/Icon.jsx'
 import { sfx } from '../../lib/sound.js'
 import { clearBestTime, getBestTime, saveBestTime } from '../../lib/storage.js'
+import { askToast } from '../../lib/toast.js'
 import { cleanWord } from '../../lib/utils.js'
 import { cellKey, generateCrossword } from './crosswordGrid.js'
 import { pointsForWord } from './data.js'
@@ -133,9 +134,14 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
   }
 
   function resetBest() {
-    if (!window.confirm('Reset the best time for this crossword?')) return
-    clearBestTime(activityKey)
-    setBest(null)
+    askToast('Reset the best time for this crossword?', {
+      yes: 'Reset',
+      no: 'Keep it',
+      onYes: () => {
+        clearBestTime(activityKey)
+        setBest(null)
+      },
+    })
   }
 
   function stopClock() {

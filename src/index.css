@@ -1784,6 +1784,11 @@ body:has(.editor-bar) .toaster { bottom: calc(var(--editor-bar-h, 72px) + 12px);
 }
 .toast.is-success { --tone: var(--tile-correct); }
 .toast.is-error { --tone: var(--coral); }
+/* A question has two buttons, so they get a row of their own under the message. */
+.toast.is-question { --tone: #e08600; flex-wrap: wrap; justify-content: flex-end; padding: 14px 14px 18px; }
+.toast.is-question .toast-message { flex: 1 1 calc(100% - 60px); font-size: 16px; }
+/* Inside a full-screen game the stage's white focus ring wouldn't show on a white toast. */
+.toast :focus-visible { outline-color: var(--brand); }
 .toast-icon {
   display: grid;
   place-items: center;
@@ -1808,6 +1813,8 @@ body:has(.editor-bar) .toaster { bottom: calc(var(--editor-bar-h, 72px) + 12px);
   font-weight: 800;
   cursor: pointer;
 }
+.toast-cancel { min-height: 34px; padding: 0 14px; border: 2px solid var(--line-strong); border-radius: 10px; background: transparent; color: var(--ink); font-size: 14px; font-weight: 800; cursor: pointer; }
+.toast-cancel:hover { background: var(--line); }
 .toast-action:hover { filter: brightness(1.25); }
 .toast-close {
   display: grid;
