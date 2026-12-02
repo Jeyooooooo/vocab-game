@@ -96,6 +96,13 @@ export async function requestPersistentStorage() {
 // Kept from the app's old name (Classboard) so older backup files still import.
 const FILE_FORMAT = 'classboard-activities'
 
+// Today as 2026-12-03 on this computer's own calendar. (toISOString uses UTC, which can still be yesterday.)
+function localDate() {
+  const now = new Date()
+  const two = (number) => String(number).padStart(2, '0')
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`
+}
+
 // Saves every activity to a .json file the teacher can keep, email or open on another computer.
 export function exportActivities() {
   const activities = loadActivities()
@@ -104,13 +111,23 @@ export function exportActivities() {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `chalkpop-backup-${new Date().toISOString().slice(0, 10)}.json`
+  link.download = `chalkpop-backup-${localDate()}.json`
   document.body.append(link)
   link.click()
   link.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
   return activities.length
 }
+
+const IMPORTED = ' (imported)'
+
+// The same for an activity and for the "(imported)" copy made from it, so importing a file twice adds nothing new.
+function fingerprint({ gameId, title, content }) {
+  return JSON.stringify([gameId, title.endsWith(IMPORTED) ? title.slice(0, -IMPORTED.length) : title, content])
+}
+
+// Ids end up in page addresses (#/play/…), so anything unusual from a hand-edited file gets a new one.
+const isUsableId = (id) => typeof id === 'string' && /^[\w-]+$/.test(id)
 
 // Reads a backup file and adds its activities. Activities already here are kept: an identical copy is
 // skipped, and a different version of the same activity is added alongside it rather than replacing it.
@@ -126,22 +143,24 @@ export async function importActivities(file, isValid) {
   if (!incoming) throw new Error("That file isn't a ChalkPop backup.")
 
   const list = loadActivities()
+  const alreadyHere = new Set(list.filter((item) => typeof item.title === 'string').map(fingerprint))
   const result = { added: 0, skipped: 0, invalid: 0 }
   for (const activity of incoming) {
     if (!activity || typeof activity !== 'object' || typeof activity.title !== 'string' || !isValid(activity)) {
       result.invalid++
       continue
     }
-    const match = list.find((item) => item.id === activity.id)
-    if (match && JSON.stringify(match) === JSON.stringify(activity)) {
+    if (alreadyHere.has(fingerprint(activity))) {
       result.skipped++
       continue
     }
+    alreadyHere.add(fingerprint(activity))
+    const match = list.some((item) => item.id === activity.id)
     const now = Date.now()
     list.unshift({
       ...activity,
-      id: match || !activity.id ? newId() : activity.id,
-      title: match ? activity.title + ' (imported)' : activity.title,
+      id: match || !isUsableId(activity.id) ? newId() : activity.id,
+      title: match ? activity.title + IMPORTED : activity.title,
       createdAt: Number(activity.createdAt) || now,
       updatedAt: Number(activity.updatedAt) || now,
     })
