@@ -6,11 +6,37 @@ import { newId } from './utils.js'
 const KEY = 'classboard.activities.v1'
 
 export function loadActivities() {
+  let raw
   try {
-    const list = JSON.parse(localStorage.getItem(KEY) || '[]')
-    return Array.isArray(list) ? list.sort((a, b) => b.updatedAt - a.updatedAt) : []
+    raw = localStorage.getItem(KEY)
   } catch {
     return []
+  }
+  if (!raw) return []
+  try {
+    const list = JSON.parse(raw)
+    if (!Array.isArray(list)) throw new Error('Not a list')
+    // Skip only the entries that can't be read, never the whole list.
+    return list
+      .filter((item) => item && typeof item === 'object' && item.id)
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+  } catch {
+    setAsideUnreadable(raw)
+    return []
+  }
+}
+
+// Moves data that can't be read to its own key, so the next save doesn't overwrite it and it can still be rescued.
+function setAsideUnreadable(raw) {
+  try {
+    localStorage.removeItem(KEY)
+    localStorage.setItem(KEY + '.unreadable.' + Date.now(), raw)
+  } catch {
+    try {
+      localStorage.setItem(KEY, raw)
+    } catch {
+      // Storage is blocked: nothing can be written over it either.
+    }
   }
 }
 

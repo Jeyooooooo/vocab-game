@@ -5,7 +5,7 @@ import Icon from '../components/Icon.jsx'
 import SiteHeader from '../components/SiteHeader.jsx'
 import StageShell from '../components/StageShell.jsx'
 import { accentStyle, gameById } from '../games/registry.js'
-import { navigate } from '../lib/router.js'
+import { navigate, useLeaveGuard } from '../lib/router.js'
 import { getActivity } from '../lib/storage.js'
 import { teamPresets } from '../lib/teams.js'
 import NotFound from './NotFound.jsx'
@@ -97,6 +97,7 @@ export default function PlayPage({ activityId, demoGameId }) {
   const [teams, setTeams] = useState(null)
   const [activeTeam, setActiveTeam] = useState(null)
   const [introDone, setIntroDone] = useState(false)
+  useLeaveGuard(introDone ? 'Leave this game? The scores and progress will be lost.' : null)
 
   if (!game) return <NotFound message="This activity doesn't exist in this browser. It may have been deleted." />
   if (!teams) return <Lobby game={game} activity={activity} onStart={setTeams} />

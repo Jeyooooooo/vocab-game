@@ -71,6 +71,17 @@ function isPlayable(activity) {
   }
 }
 
+// False when an activity's saved content is damaged, so its card can say so instead of crashing the page.
+function isReadable(game, activity) {
+  try {
+    game.summary(activity.content)
+    game.validate(activity.content)
+    return true
+  } catch {
+    return false
+  }
+}
+
 const countActivities = (count) => plural(count, 'activity', 'activities')
 
 function BackupTools({ count, onImported }) {
@@ -119,6 +130,7 @@ function BackupTools({ count, onImported }) {
 function ActivityCard({ activity, onChange }) {
   const game = gameById[activity.gameId]
   if (!game) return null
+  const readable = isReadable(game, activity)
   const edited = new Date(activity.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
   return (
@@ -127,28 +139,34 @@ function ActivityCard({ activity, onChange }) {
       <div className="activity-body">
         <p className="activity-game">{game.name}</p>
         <h3>{activity.title}</h3>
-        <p className="activity-meta">{game.summary(activity.content)} · Edited {edited}</p>
+        <p className="activity-meta">
+          {readable ? `${game.summary(activity.content)} · Edited ${edited}` : "This activity is damaged and can't be opened."}
+        </p>
       </div>
       <div className="activity-actions">
-        <a className="btn btn-accent" href={'#/play/' + activity.id}><Icon name="play" /> Play</a>
-        <a className="icon-btn" href={'#/edit/' + activity.id} aria-label={'Edit ' + activity.title} title="Edit"><Icon name="edit" /></a>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label={'Duplicate ' + activity.title}
-          title="Duplicate"
-          onClick={() => {
-            try {
-              const copy = duplicateActivity(activity.id)
-              onChange()
-              if (copy) toast(`Made a copy: “${copy.title}”.`, { tone: 'success' })
-            } catch (error) {
-              toast(error.message, { tone: 'error' })
-            }
-          }}
-        >
-          <Icon name="copy" />
-        </button>
+        {readable && (
+          <>
+            <a className="btn btn-accent" href={'#/play/' + activity.id}><Icon name="play" /> Play</a>
+            <a className="icon-btn" href={'#/edit/' + activity.id} aria-label={'Edit ' + activity.title} title="Edit"><Icon name="edit" /></a>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={'Duplicate ' + activity.title}
+              title="Duplicate"
+              onClick={() => {
+                try {
+                  const copy = duplicateActivity(activity.id)
+                  onChange()
+                  if (copy) toast(`Made a copy: “${copy.title}”.`, { tone: 'success' })
+                } catch (error) {
+                  toast(error.message, { tone: 'error' })
+                }
+              }}
+            >
+              <Icon name="copy" />
+            </button>
+          </>
+        )}
         <button
           type="button"
           className="icon-btn danger"

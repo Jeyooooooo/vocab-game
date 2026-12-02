@@ -3,13 +3,36 @@ import Icon from './Icon.jsx'
 import Scoreboard from './Scoreboard.jsx'
 import Timer from './Timer.jsx'
 import { accentStyle } from '../games/registry.js'
+import { isLeaveGuarded } from '../lib/router.js'
 import { isSoundOn, setSoundOn } from '../lib/sound.js'
+import { useModal } from '../lib/useModal.js'
+import { keepFocus } from '../lib/utils.js'
+
+// Our own pop-up rather than the browser's, which would drop the class out of full screen.
+function ExitConfirm({ onStay, onExit }) {
+  const stayRef = useModal(onStay)
+  return (
+    <div className="mw-confirm" role="alertdialog" aria-modal="true" aria-labelledby="exit-title">
+      <div className="mw-confirm-card">
+        <h2 id="exit-title" className="cw-claim-title">Leave the game?</h2>
+        <p className="mw-confirm-note">The scores and progress will be lost.</p>
+        <button ref={stayRef} type="button" className="stage-cta mw-confirm-submit" onClick={onStay}>
+          <Icon name="play" /> Keep playing
+        </button>
+        <button type="button" className="mw-confirm-edit" onClick={onExit}>
+          <Icon name="back" size={18} /> Exit game
+        </button>
+      </div>
+    </div>
+  )
+}
 
 // The full-screen "TV view" every game is played in.
 export default function StageShell({ game, title, teams, onScore, activeTeam, onExit, children }) {
   const stageRef = useRef(null)
   const [fullscreen, setFullscreen] = useState(false)
   const [sound, setSound] = useState(isSoundOn)
+  const [leaving, setLeaving] = useState(false)
 
   useEffect(() => {
     function sync() {
@@ -32,7 +55,7 @@ export default function StageShell({ game, title, teams, onScore, activeTeam, on
   return (
     <div ref={stageRef} className="stage" style={accentStyle(game)}>
       <header className="stage-bar">
-        <button type="button" className="stage-btn" onClick={onExit}>
+        <button type="button" className="stage-btn" onClick={() => (isLeaveGuarded() ? setLeaving(true) : onExit())} {...keepFocus}>
           <Icon name="back" />
           <span className="hide-sm">Exit</span>
         </button>
@@ -42,7 +65,7 @@ export default function StageShell({ game, title, teams, onScore, activeTeam, on
         </div>
         <div className="stage-tools">
           {/* Games with their own stopwatch (time attack) don't need the countdown too. */}
-          {!game.stopwatch && <Timer onExit={onExit} />}
+          {!game.stopwatch && <Timer onExit={onExit} stageRef={stageRef} />}
           <button type="button" className="stage-btn" onClick={toggleSound} aria-label={sound ? 'Mute sounds' : 'Turn sounds on'} title={sound ? 'Mute sounds' : 'Turn sounds on'}>
             <Icon name={sound ? 'soundOn' : 'soundOff'} />
           </button>
@@ -53,6 +76,7 @@ export default function StageShell({ game, title, teams, onScore, activeTeam, on
         </div>
       </header>
       <main className="stage-main">{children}</main>
+      {leaving && <ExitConfirm onStay={() => setLeaving(false)} onExit={onExit} />}
       {teams.length > 0 && !game.hideScores && (
         <footer className="stage-foot">
           <Scoreboard teams={teams} onScore={onScore} activeTeam={activeTeam} />

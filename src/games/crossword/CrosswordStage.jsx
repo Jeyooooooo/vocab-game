@@ -99,6 +99,7 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
     setClaims((current) => ({ ...current, [word.id]: choice }))
     setQueue((current) => current.slice(1))
     sfx.good()
+    if (queue.length === 1 && !solved) continueTyping()
   }
 
   // Time attack: a stopwatch runs from the moment the puzzle opens and stops when it's solved.
@@ -106,6 +107,8 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
   const [clock, setClock] = useState(() => ({ acc: 0, since: Date.now() }))
   const [now, setNow] = useState(() => Date.now())
   const running = clock.since != null
+  // While paused nothing can be filled in, checked or revealed, so a pause can't be used to beat the best time.
+  const paused = !running && !solved
   const elapsed = clock.acc + (running ? now - clock.since : 0)
 
   useEffect(() => {
@@ -144,6 +147,7 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
     else {
       setNow(Date.now())
       setClock((current) => ({ acc: current.acc, since: Date.now() }))
+      if (activeRef.current) chooseWord(activeRef.current)
     }
   }
 
@@ -174,6 +178,15 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
   function chooseWord(word) {
     activate(word)
     focusCell(word.cells.find((cell) => !letters[keyOf(cell)]) ?? word.cells[0])
+  }
+
+  // After a pop-up: back to the word being typed, or on to the next unfinished one if it's done.
+  function continueTyping() {
+    const list = [...across, ...down]
+    const start = Math.max(0, list.indexOf(activeRef.current))
+    const order = [...list.slice(start), ...list.slice(0, start)]
+    const word = order.find((candidate) => candidate.cells.some((cell) => !lockedKeys.has(keyOf(cell))))
+    if (word) chooseWord(word)
   }
 
   // `justRevealed` covers words revealed in this same action, before revealedWords state catches up.
@@ -223,6 +236,7 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
     const key = keyOf(cell)
     const locked = isLocked(cell)
     if (event.ctrlKey || event.metaKey || event.altKey) return
+    if (paused && !arrows[event.key]) return
     if (Array.from(event.key).length === 1 && /\p{L}/u.test(event.key)) {
       event.preventDefault()
       if (!locked) {
@@ -336,7 +350,7 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
     return (
       <FinalScreen
         teams={teams}
-        kicker={result ? `Crossword solved in ${formatTime(result.ms)}!` : 'Crossword solved!'}
+        kicker={gaveUp ? 'The answers were revealed' : result ? `Crossword solved in ${formatTime(result.ms)}!` : 'Crossword solved!'}
         onRestart={clearAll}
       />
     )
@@ -427,7 +441,7 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
         {puzzle.groupCount > 1 && (
           <p className="cw-note">Some words couldn't cross the others, so they appear in separate groups.</p>
         )}
-        <div className="cw-grid-wrap">
+        <div className={'cw-grid-wrap' + (paused ? ' is-paused' : '')}>
           <div className="cw-grid" style={{ '--cols': puzzle.width, '--rows': puzzle.height }} aria-label="Crossword grid">
             {cells.map((cell) => {
               const key = keyOf(cell)
@@ -455,6 +469,7 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
                         ? starts.map((word) => word.number + ' ' + word.direction).join(' and ')
                         : 'Row ' + (cell.row + 1) + ', column ' + (cell.col + 1)
                     }
+                    readOnly={paused}
                     value={letters[key] ?? ''}
                     onChange={(event) => handleChange(event, cell)}
                     onKeyDown={(event) => handleKeyDown(event, cell)}
@@ -478,11 +493,16 @@ export default function CrosswordStage({ content, activityKey, teams = [], award
             })}
           </div>
         </div>
+        {paused && (
+          <button type="button" className="stage-cta cw-resume" onClick={toggleClock}>
+            <Icon name="play" /> Paused. Press to continue
+          </button>
+        )}
         <div className="stage-actions cw-actions">
           <span className="cw-progress">{filled} / {cells.length} squares filled</span>
-          <button type="button" className="stage-action" onClick={check}><Icon name="check" /> Check answers</button>
-          <button type="button" className="stage-action" disabled={!activeWord || solved} onClick={() => reveal([activeWord])}><Icon name="wand" /> Reveal word</button>
-          <button type="button" className="stage-action is-subtle" disabled={solved} onClick={() => reveal(puzzle.words, true)}><Icon name="eye" /> Reveal all</button>
+          <button type="button" className="stage-action" disabled={paused} onClick={check}><Icon name="check" /> Check answers</button>
+          <button type="button" className="stage-action" disabled={!activeWord || solved || paused} onClick={() => reveal([activeWord])}><Icon name="wand" /> Reveal word</button>
+          <button type="button" className="stage-action is-subtle" disabled={solved || paused} onClick={() => reveal(puzzle.words, true)}><Icon name="eye" /> Reveal all</button>
           <button type="button" className="stage-action is-subtle" onClick={clearAll}><Icon name="refresh" /> Clear</button>
         </div>
       </div>

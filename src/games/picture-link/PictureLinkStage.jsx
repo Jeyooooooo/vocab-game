@@ -49,19 +49,18 @@ export default function PictureLinkStage({ content, teams, award }) {
   const points = 3
   const hasTeams = teams.length > 0
   const anyCanPay = teams.some((team) => team.score >= 1)
+  // The last letter can't be bought: it would finish the puzzle with nobody winning it.
+  const lettersLeft = slots.filter((slot) => !slot?.locked).length > 1
+  const canReveal = lettersLeft && (!hasTeams || anyCanPay)
   const full = slots.every(Boolean)
 
   function commit(next) {
     setBoard(next)
     if (!next.slots.every(Boolean)) return
     if (next.slots.map((slot) => slot.letter).join('') === answer) {
-      if (next.slots.every((slot) => slot.locked)) {
-        setStatus('revealed')
-      } else {
-        setStatus('won')
-        setBurst((count) => count + 1)
-        sfx.win()
-      }
+      setStatus('won')
+      setBurst((count) => count + 1)
+      sfx.win()
     } else {
       setWrong((count) => count + 1)
       sfx.bad()
@@ -89,7 +88,7 @@ export default function PictureLinkStage({ content, teams, award }) {
   }
 
   function revealLetter(payer = null) {
-    if (status !== 'playing') return
+    if (status !== 'playing' || !lettersLeft) return
     const cleared = clearLoose(board)
     const open = cleared.slots.flatMap((slot, i) => (slot ? [] : [i]))
     if (!open.length) return
@@ -134,7 +133,9 @@ export default function PictureLinkStage({ content, teams, award }) {
     function onKeyDown(event) {
       if (finished || event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target)) return
       if (event.key === 'Enter' && status !== 'playing' && event.target.tagName !== 'BUTTON') {
-        next()
+        // Wait until a team has been given the points, and ignore a held-down Enter.
+        const waitingForTeam = status === 'won' && hasTeams && awarded == null
+        if (!event.repeat && !waitingForTeam) next()
       } else if (event.key === 'Backspace' && status === 'playing') {
         event.preventDefault()
         const last = slots.findLastIndex((slot) => slot && !slot.locked)
@@ -202,7 +203,7 @@ export default function PictureLinkStage({ content, teams, award }) {
               <button
                 type="button"
                 className={'stage-action' + (askingHint ? ' is-on' : '')}
-                disabled={hasTeams && !anyCanPay}
+                disabled={!canReveal}
                 onClick={() => (hasTeams ? setAskingHint(!askingHint) : revealLetter())}
                 {...keepFocus}
               >
@@ -211,7 +212,7 @@ export default function PictureLinkStage({ content, teams, award }) {
               <button type="button" className="stage-action is-subtle" onClick={() => setBoard(clearLoose(board))} {...keepFocus}><Icon name="refresh" /> Clear</button>
               <button type="button" className="stage-action is-subtle" onClick={revealAnswer} {...keepFocus}><Icon name="eye" /> Show answer</button>
             </div>
-            {askingHint && (
+            {askingHint && canReveal && (
               <div className="team-picker pl-hint-picker">
                 <p>Which team wants a letter? <strong>−1 point</strong></p>
                 <div className="team-picker-buttons">
@@ -234,7 +235,11 @@ export default function PictureLinkStage({ content, teams, award }) {
             {hasTeams && (
               <p className="pl-points">
                 Worth <strong>{points}</strong> points.{' '}
-                {anyCanPay ? 'A revealed letter costs the team that asks 1 point.' : 'A team needs at least 1 point to reveal a letter.'}
+                {!lettersLeft
+                  ? "The last letter can't be revealed."
+                  : anyCanPay
+                    ? 'A revealed letter costs the team that asks 1 point.'
+                    : 'A team needs at least 1 point to reveal a letter.'}
               </p>
             )}
           </>

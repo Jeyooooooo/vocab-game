@@ -6,20 +6,79 @@ function currentPath() {
   return window.location.hash.replace(/^#/, '') || '/'
 }
 
+// A page with something to lose (unsaved edits, a game in progress) sets a question to ask before leaving.
+let leaveQuestion = null
+let leaveFreely = 0
+
+export function isLeaveGuarded() {
+  return leaveQuestion != null && leaveFreely === 0
+}
+
+function mayLeave() {
+  if (!isLeaveGuarded()) return true
+  if (!window.confirm(leaveQuestion)) return false
+  leaveQuestion = null
+  return true
+}
+
+// Pass a question to ask before leaving this page, or null when leaving is fine.
+export function useLeaveGuard(question) {
+  useEffect(() => {
+    if (!question) return
+    leaveQuestion = question
+    // Closing or refreshing the tab: browsers show their own wording here.
+    function onUnload(event) {
+      if (isLeaveGuarded()) event.preventDefault()
+    }
+    window.addEventListener('beforeunload', onUnload)
+    return () => {
+      leaveQuestion = null
+      window.removeEventListener('beforeunload', onUnload)
+    }
+  }, [question])
+}
+
+// Turns the question off while mounted, e.g. on the final scores screen when the game is over.
+export function useLeaveFreely() {
+  useEffect(() => {
+    leaveFreely++
+    return () => {
+      leaveFreely--
+    }
+  }, [])
+}
+
 export function useRoute() {
   const [path, setPath] = useState(currentPath)
   useEffect(() => {
-    function onChange() {
+    // Links are checked before they change the address, so staying leaves the browser history untouched.
+    function onClick(event) {
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+      const link = event.target.closest?.('a[href^="#"]')
+      if (link && link.hash !== window.location.hash && !mayLeave()) event.preventDefault()
+    }
+    // The Back button has already changed the address by now, so staying means putting it back.
+    function onChange(event) {
+      if (!mayLeave()) {
+        window.history.pushState(null, '', event.oldURL)
+        return
+      }
       setPath(currentPath())
       window.scrollTo(0, 0)
     }
+    document.addEventListener('click', onClick, true)
     window.addEventListener('hashchange', onChange)
-    return () => window.removeEventListener('hashchange', onChange)
+    return () => {
+      document.removeEventListener('click', onClick, true)
+      window.removeEventListener('hashchange', onChange)
+    }
   }, [])
   return path
 }
 
+// Goes straight there without asking: callers have already saved or confirmed.
 export function navigate(path) {
+  leaveQuestion = null
   window.location.hash = path
 }
 

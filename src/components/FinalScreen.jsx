@@ -1,9 +1,12 @@
 import { useEffect } from 'react'
 import Confetti from './Confetti.jsx'
 import Icon from './Icon.jsx'
+import { useLeaveFreely } from '../lib/router.js'
 import { sfx } from '../lib/sound.js'
 
 export default function FinalScreen({ teams, kicker, winnerIndex, onRestart }) {
+  // The game is over, so leaving needs no "are you sure?".
+  useLeaveFreely()
   useEffect(() => {
     sfx.win()
   }, [])

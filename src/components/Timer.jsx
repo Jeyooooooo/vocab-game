@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import Icon from './Icon.jsx'
 import { sfx } from '../lib/sound.js'
+import { useModal } from '../lib/useModal.js'
 
 const presets = [15, 30, 60, 120]
 
@@ -10,19 +12,7 @@ function format(seconds) {
 
 // Covers the whole stage when the countdown hits zero, so the class can't miss it.
 function TimeUpNotice({ seconds, onRetry, onExit, onClose }) {
-  const retryRef = useRef(null)
-
-  useEffect(() => {
-    retryRef.current?.focus()
-    // Captured on window so the game underneath doesn't also get the key (typing a guess, etc.).
-    // Default actions still happen, so Tab and Enter keep working on the notice's buttons.
-    function onKey(event) {
-      event.stopPropagation()
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [onClose])
+  const retryRef = useModal(onClose)
 
   return (
     <div className="time-up" role="alertdialog" aria-modal="true" aria-labelledby="time-up-title">
@@ -45,11 +35,11 @@ function TimeUpNotice({ seconds, onRetry, onExit, onClose }) {
 }
 
 // A countdown the teacher can start for "30 seconds to discuss with your team!"
-export default function Timer({ onExit }) {
+export default function Timer({ onExit, stageRef }) {
   const [secondsLeft, setSecondsLeft] = useState(null)
   const [duration, setDuration] = useState(null)
   const [open, setOpen] = useState(false)
-  const close = useCallback(() => setSecondsLeft(null), [])
+  const close = () => setSecondsLeft(null)
   // Kept between runs so a teacher's usual "1 min 30 sec" is ready next time.
   const [custom, setCustom] = useState({ min: '1', sec: '30' })
   const clamp = (value, max) => Math.min(max, Math.max(0, Math.floor(Number(value) || 0)))
@@ -76,7 +66,11 @@ export default function Timer({ onExit }) {
     const done = secondsLeft === 0
     return (
       <>
-      {done && <TimeUpNotice seconds={duration} onRetry={() => setSecondsLeft(duration)} onExit={onExit} onClose={close} />}
+      {/* Drawn on the stage itself: inside the header bar, a game's own pop-up would cover it. */}
+      {done && createPortal(
+        <TimeUpNotice seconds={duration} onRetry={() => setSecondsLeft(duration)} onExit={onExit} onClose={close} />,
+        stageRef.current,
+      )}
       <button
         type="button"
         className={'stage-btn timer-running' + (done ? ' is-done' : secondsLeft <= 5 ? ' is-urgent' : '')}

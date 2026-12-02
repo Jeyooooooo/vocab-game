@@ -3,7 +3,7 @@ import GameArt from '../components/GameArt.jsx'
 import Icon from '../components/Icon.jsx'
 import SiteHeader from '../components/SiteHeader.jsx'
 import { accentStyle, gameById } from '../games/registry.js'
-import { navigate } from '../lib/router.js'
+import { navigate, useLeaveGuard } from '../lib/router.js'
 import { getActivity, requestPersistentStorage, saveActivity } from '../lib/storage.js'
 import { dismissToast, toast } from '../lib/toast.js'
 import NotFound from './NotFound.jsx'
@@ -13,7 +13,10 @@ export default function EditorPage({ gameId, activityId }) {
   const game = gameById[existing?.gameId ?? gameId]
   const [title, setTitle] = useState(existing?.title ?? '')
   const [content, setContent] = useState(() => existing?.content ?? game?.defaultContent())
+  // True once the teacher has typed something that isn't saved yet. An untouched example doesn't count.
+  const [edited, setEdited] = useState(false)
   const errorToast = useRef(null)
+  useLeaveGuard(edited ? "Leave without saving? What you've changed here will be lost." : null)
 
   if (!game) return <NotFound />
 
@@ -30,6 +33,7 @@ export default function EditorPage({ gameId, activityId }) {
 
   function change(updater) {
     setContent(updater)
+    setEdited(true)
     clearError()
   }
 
@@ -52,7 +56,9 @@ export default function EditorPage({ gameId, activityId }) {
   }
 
   function fillExample() {
+    if (edited && !window.confirm("Replace what you've typed with the example?")) return
     setContent(game.sampleContent())
+    setEdited(false)
     if (!title.trim()) setTitle(game.sampleTitle)
     clearError()
   }
@@ -81,6 +87,7 @@ export default function EditorPage({ gameId, activityId }) {
               placeholder="e.g. Unit 3 · Weather words"
               onChange={(event) => {
                 setTitle(event.target.value)
+                setEdited(true)
                 clearError()
               }}
             />

@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Toaster from './components/Toaster.jsx'
 import AboutPage from './pages/AboutPage.jsx'
 import Dashboard from './pages/Dashboard.jsx'
@@ -20,7 +20,7 @@ function Page({ path }) {
   for (const [pattern, render] of routes) {
     const params = matchRoute(path, pattern)
     // Keyed by path so every page starts fresh when the URL changes.
-    if (params) return <Fragment key={path}>{render(params)}</Fragment>
+    if (params) return <ErrorBoundary key={path}>{render(params)}</ErrorBoundary>
   }
   return <NotFound />
 }

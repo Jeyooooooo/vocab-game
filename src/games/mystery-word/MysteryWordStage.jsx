@@ -8,6 +8,13 @@ import { cleanWord, isTypingTarget, keepFocus } from '../../lib/utils.js'
 import { scoreGuess } from './data.js'
 
 const keyboardRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']
+// Letters the teacher's words need that aren't on an English keyboard, like Ñ or É. Taken from every
+// word in the activity, so the keys don't point straight at the current answer.
+function extraLetters(words) {
+  const letters = new Set(words.flatMap((item) => Array.from(cleanWord(item.word))))
+  return Array.from(letters).filter((letter) => !/[A-Z]/.test(letter)).sort((a, b) => a.localeCompare(b))
+}
+
 const rank = { absent: 1, present: 2, correct: 3 }
 const markText = { correct: 'right spot', present: 'in the word, wrong spot', absent: 'not in the word' }
 
@@ -54,6 +61,7 @@ export default function MysteryWordStage({ content, teams, award, setActiveTeam 
   const [awarded, setAwarded] = useState(null)
   const [finished, setFinished] = useState(false)
 
+  const extras = extraLetters(words)
   const item = words[round]
   const answer = cleanWord(item.word)
   const length = Array.from(answer).length
@@ -182,7 +190,8 @@ export default function MysteryWordStage({ content, teams, award, setActiveTeam 
     function onKeyDown(event) {
       if (event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target)) return
       if (event.key === 'Enter') {
-        if (event.target.tagName === 'BUTTON') return
+        // A held-down Enter repeats, which would submit and then skip straight past the result.
+        if (event.repeat || event.target.tagName === 'BUTTON') return
         event.preventDefault()
         press('ENTER')
       } else if (event.key === 'Backspace') {
@@ -265,7 +274,7 @@ export default function MysteryWordStage({ content, teams, award, setActiveTeam 
         <div className="mw-keyboard" aria-label="On-screen keyboard">
           {keyboardRows.map((row, rowIndex) => (
             <div className="mw-key-row" key={row}>
-              {Array.from(row).map((key) => (
+              {[...row, ...(rowIndex === 2 ? extras : [])].map((key) => (
                 <button
                   key={key}
                   type="button"
