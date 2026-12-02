@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import EmojiPicker from '../../components/EmojiPicker.jsx'
 import Icon from '../../components/Icon.jsx'
 import PictureView from '../../components/PictureView.jsx'
 import { imageFileToDataUrl } from '../../lib/image.js'
@@ -7,8 +8,10 @@ import { cleanWord, letterCount, listOps } from '../../lib/utils.js'
 import { MAX_PUZZLES, blankPuzzle } from './data.js'
 
 function PictureSlot({ picture, label, onChange }) {
-  const [typing, setTyping] = useState(false)
-  const [text, setText] = useState('')
+  // null, 'emoji' (the pop-up) or 'link' (the address box)
+  const [adding, setAdding] = useState(null)
+  const [link, setLink] = useState('')
+
   async function upload(event) {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -20,11 +23,19 @@ function PictureSlot({ picture, label, onChange }) {
     }
   }
 
-  function commit() {
-    const value = text.trim()
-    if (value) onChange(/^https?:\/\//i.test(value) ? { type: 'image', src: value } : { type: 'text', value })
-    setText('')
-    setTyping(false)
+  function addLink() {
+    const src = link.trim()
+    if (!/^https?:\/\/\S+$/i.test(src)) {
+      toast(`${label}: paste the picture's full link, starting with https://`, { tone: 'error' })
+      return
+    }
+    onChange({ type: 'image', src })
+    closeLink()
+  }
+
+  function closeLink() {
+    setLink('')
+    setAdding(null)
   }
 
   if (picture) {
@@ -38,26 +49,27 @@ function PictureSlot({ picture, label, onChange }) {
     )
   }
 
-  if (typing) {
+  if (adding === 'link') {
     return (
       <div className="pic-slot is-typing">
         <input
           autoFocus
-          value={text}
-          aria-label={label + ': emoji, word, or image link'}
-          placeholder="🍎 or a link"
-          onChange={(event) => setText(event.target.value)}
+          type="url"
+          value={link}
+          aria-label={label + ': image link'}
+          placeholder="https://…"
+          onChange={(event) => setLink(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
               event.preventDefault()
-              commit()
+              addLink()
             }
-            if (event.key === 'Escape') setTyping(false)
+            if (event.key === 'Escape') closeLink()
           }}
         />
         <div className="pic-typing-actions">
-          <button type="button" className="btn btn-small btn-accent" onClick={commit}>Add</button>
-          <button type="button" className="btn btn-small btn-ghost" onClick={() => setTyping(false)}>Cancel</button>
+          <button type="button" className="btn btn-small btn-accent" onClick={addLink}>Add</button>
+          <button type="button" className="btn btn-small btn-ghost" onClick={closeLink}>Cancel</button>
         </div>
       </div>
     )
@@ -70,9 +82,22 @@ function PictureSlot({ picture, label, onChange }) {
         <Icon name="upload" size={18} /> Upload
         <input type="file" accept="image/*" className="sr-only" onChange={upload} />
       </label>
-      <button type="button" className="pic-action" onClick={() => setTyping(true)}>
-        <span aria-hidden="true">😀</span> Emoji / link
+      <button type="button" className="pic-action" onClick={() => setAdding('emoji')}>
+        <span aria-hidden="true">😀</span> Emoji
       </button>
+      <button type="button" className="pic-action" onClick={() => setAdding('link')}>
+        <Icon name="link" size={18} /> Link
+      </button>
+      {adding === 'emoji' && (
+        <EmojiPicker
+          label={label}
+          onClose={() => setAdding(null)}
+          onPick={(value) => {
+            onChange({ type: 'text', value })
+            setAdding(null)
+          }}
+        />
+      )}
     </div>
   )
 }

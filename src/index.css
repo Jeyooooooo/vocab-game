@@ -770,6 +770,30 @@ input, select, textarea { font: inherit; color: inherit; }
 }
 .pic-action:hover { filter: brightness(0.96); }
 .pic-action:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Emoji pop-up for picture slots */
+.emoji-picker { width: min(560px, calc(100vw - 24px)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; border-radius: 26px; background: var(--card); color: var(--ink); box-shadow: 0 40px 80px -24px rgba(29, 26, 57, 0.6); }
+.emoji-picker[open] { animation: pop-in 0.2s ease-out; }
+.emoji-picker::backdrop { background: rgba(29, 26, 57, 0.5); }
+.emoji-card { display: flex; flex-direction: column; gap: 12px; height: min(640px, calc(100dvh - 24px)); padding: 20px; }
+.emoji-head { display: flex; align-items: center; justify-content: space-between; }
+.emoji-head h2 { font-size: 24px; font-weight: 800; }
+.emoji-input { width: 100%; min-width: 0; min-height: 46px; padding: 0 14px; border: 2px solid var(--line-strong); border-radius: 13px; background: #fff; font-weight: 700; }
+.emoji-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.emoji-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.emoji-tabs button, .emoji-list button { border: 0; border-radius: 12px; background: transparent; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; line-height: 1; cursor: pointer; }
+.emoji-tabs button { min-height: 42px; font-size: 21px; }
+.emoji-tabs button.is-on { background: var(--accent-soft); box-shadow: inset 0 -3px 0 var(--accent); }
+.emoji-list { flex: 1; min-height: 80px; display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); grid-auto-rows: 50px; align-content: start; overflow-y: auto; overscroll-behavior: contain; }
+.emoji-list button { font-size: 30px; }
+.emoji-tabs button:hover, .emoji-list button:hover { background: var(--accent-soft); }
+.emoji-tabs button:focus-visible, .emoji-list button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.emoji-list p { grid-column: 1 / -1; padding: 12px 4px; color: var(--ink-soft); font-weight: 700; }
+.emoji-own { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.emoji-own label { color: var(--ink-soft); font-size: 14px; font-weight: 600; line-height: 1.5; }
+.emoji-own kbd { padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 6px; background: #fff; color: var(--ink); font-family: inherit; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.emoji-own span { white-space: nowrap; }
+.emoji-own div { display: flex; gap: 8px; }
 .pic-remove {
   position: absolute;
   top: 6px;
@@ -785,7 +809,9 @@ input, select, textarea { font: inherit; color: inherit; }
 }
 /* Stands in for an image link that no longer works. */
 .pic-missing { display: grid; justify-items: center; gap: 6px; padding: 10px; color: var(--ink-soft); font-size: 15px; font-weight: 700; text-align: center; }
-.pic-img { width: 100%; height: 100%; object-fit: cover; }
+/* The whole picture always shows, as large as fits inside an even margin. Taken out of the layout
+   (absolute) so a tall or wide picture can't stretch its frame. */
+.pic-img { position: absolute; inset: 7%; width: 86%; height: 86%; object-fit: contain; }
 .pic-text { padding: 8%; font-family: var(--font-display); font-weight: 800; font-size: clamp(16px, 2.2vw, 26px); text-align: center; line-height: 1.1; overflow-wrap: anywhere; }
 .pic-text.is-short { font-size: clamp(40px, 6vw, 64px); }
 
@@ -1330,12 +1356,13 @@ input, select, textarea { font: inherit; color: inherit; }
 .pl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(20px, 3.5vw, 56px); align-items: center; }
 .pl-pictures {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
   gap: clamp(8px, 1.2vw, 16px);
   width: min(calc(100dvh - 250px), 48vw, 660px);
   aspect-ratio: 1;
 }
 .pl-pic {
+  position: relative;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -1994,6 +2021,9 @@ body:has(.editor-bar) .toaster { bottom: calc(var(--editor-bar-h, 72px) + 12px);
 
 @media (max-width: 520px) {
   .choice-row { grid-template-columns: minmax(0, 1fr); }
+  /* Too narrow for three buttons in a square, so empty slots grow taller. */
+  .pic-slots { align-items: start; }
+  .pic-slot.is-empty { aspect-ratio: auto; }
   .team-picker-buttons { grid-template-columns: minmax(0, 1fr); }
   .segmented { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero-ctas .btn { flex: 1; }
